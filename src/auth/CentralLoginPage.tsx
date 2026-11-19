@@ -1,31 +1,31 @@
 import {Alert, Button, Card, Typography} from 'antd'
 import {useState} from 'react'
 import {useAuth} from './AuthContext'
+import {gatewayAuth} from './authTransport'
 
-export const CentralLoginPage = () => {
+export const CentralLoginPage = ({returnTo = '/overview'}: {readonly returnTo?: string}) => {
   const auth = useAuth()
-  const [error, setError] = useState<string>()
-  const login = () => {
-    setError(undefined)
+  const [pending, setPending] = useState(false)
+  const login = async () => {
+    setPending(true)
     try {
-      auth.login()
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '登录失败')
+      await auth.login(returnTo)
+    } finally {
+      setPending(false)
     }
   }
+  const standaloneUrl = gatewayAuth.standaloneUrl()
   return (
     <main className="login-page">
       <Card className="login-card">
         <Typography.Title level={2}>Egon 统一身份平台</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          通过统一身份平台完成 OIDC 登录；浏览器只持有 Edge 的 HttpOnly 会话 Cookie。
-        </Typography.Paragraph>
-        {(error || auth.error) && (
-          <Alert type="error" showIcon message={error ?? auth.error} />
-        )}
-        <Button block type="primary" loading={auth.loading} onClick={login}>
+        <Typography.Paragraph type="secondary">使用统一身份登录授柄管理控制台。</Typography.Paragraph>
+        {auth.error && <Alert type="error" showIcon message={auth.error} />}
+        <Button block type="primary" loading={pending} onClick={() => void login()}>
           使用统一身份登录
         </Button>
+        {auth.error && <Button type="link" onClick={() => void auth.refreshAuthorization().catch(() => undefined)}>重新检查管理权限</Button>}
+        {standaloneUrl && <Button type="link" href={standaloneUrl} target="_blank" rel="noopener">打开独立授柄入口</Button>}
       </Card>
     </main>
   )

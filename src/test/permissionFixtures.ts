@@ -1,10 +1,9 @@
-import type {GatewayIdentityResult} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import type {PublicOAuthIdentity} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {snapshotContext, type PermissionSnapshot} from '@stellar-enclosure/stellar-enclosure-web-shared/permissions'
 
-export const identityFixture = (): GatewayIdentityResult => ({issuer: 'https://identity.example/tenants/1001', subject: 'admin-sub',
-  tenantId: '1001', appAlias: 'edge-shoubing', clientId: 'edge-shoubing', authorizationExpiresAt: 2_000_000_000,
-  authenticationExpiresAt: 2_000_000_000, securityVersion: {realm: '1', client: '1', subject: '1'},
-  ssoLogoutUri: 'https://identity.example/tenants/1001/logout'})
+export const identityFixture = (): PublicOAuthIdentity => ({issuer: 'https://identity.example/tenants/1001', subject: 'admin-sub',
+  tenantId: '1001', clientId: 'shoubing-1001', accessExpiresAt: Date.now() + 60_000,
+  resource: 'https://shoubing.example.invalid/resource'})
 export const authorizationFixture = (permissionCodes: readonly string[] = [], options: {tenantId?: string; subject?: string; roles?: string[]} = {}) => {
   const identity = {...identityFixture(), tenantId: options.tenantId ?? '1001', subject: options.subject ?? 'admin-sub'}
   const snapshot: PermissionSnapshot = {issuer: identity.issuer, subject: identity.subject,

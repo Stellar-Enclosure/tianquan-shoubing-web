@@ -1,11 +1,12 @@
 import {createContext, type PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react'
-import type {GatewayIdentityResult} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import type {PublicOAuthIdentity} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {useQueryClient} from '@tanstack/react-query'
 import {isPermissionSnapshot, snapshotContext, type PermissionSnapshot, type PermissionSnapshotContext} from '@stellar-enclosure/stellar-enclosure-web-shared/permissions'
 import {gatewayAuth, httpClient, subscribeAuthorizationFailure} from './authTransport'
 
 export {gatewayAuth, httpClient}
 export interface IdentityAuthorization {
-  readonly identity: GatewayIdentityResult
+  readonly identity: PublicOAuthIdentity
   readonly snapshot: PermissionSnapshot
   readonly binding: PermissionSnapshotContext
   readonly user: {readonly id: string; readonly tenantId: string; readonly identitySub: string}
@@ -14,8 +15,8 @@ type AuthState = {
   loading: boolean
   bootstrap?: IdentityAuthorization
   error?: string
-  login: () => void
-  logout: () => Promise<void>
+  login: (returnTo?: string) => Promise<void>
+  logout: (sso?: boolean) => Promise<void>
   refreshAuthorization: () => Promise<void>
 }
 const AuthContext = createContext<AuthState | undefined>(undefined)
@@ -27,23 +28,27 @@ export const AuthProvider = ({children}: PropsWithChildren) => {
   const [error, setError] = useState<string>()
   const generation = useRef(0)
   const pending = useRef<AbortController | null>(null)
+  const pendingLogin = useRef<AbortController | null>(null)
+  const queryClient = useQueryClient()
   const clearAuthorization = useCallback(() => {
     generation.current += 1
     pending.current?.abort()
+    queryClient.clear()
     setAuthorization(undefined)
     setLoading(false)
     return generation.current
-  }, [])
+  }, [queryClient])
   const refreshAuthorization = useCallback(async () => {
     const serial = clearAuthorization()
     const controller = new AbortController()
     pending.current = controller
     setLoading(true)
     setError(undefined)
+    const capture = authClient.context.capture(controller.signal)
     try {
-      const identity = await authClient.identity(controller.signal)
-      if (serial !== generation.current) return
-      const capture = authClient.context.capture(controller.signal)
+      const identity = await authClient.identity()
+      capture.assertCurrent()
+      if (serial !== generation.current || !identity) return
       const envelope = await httpClient.request<unknown>('/api/v1/authorization/effective-permissions', {signal: capture.signal})
       capture.assertCurrent()
       const snapshot = typeof envelope === 'object' && envelope !== null && 'success' in envelope
@@ -53,7 +58,7 @@ export const AuthProvider = ({children}: PropsWithChildren) => {
         || snapshot.catalogScope.applicationCode !== 'tianquan-shoubing'
         || snapshot.catalogScope.namespaceCode !== (import.meta.env.VITE_PERMISSION_NAMESPACE ?? '')
         || snapshot.catalogScope.environment !== (import.meta.env.VITE_PERMISSION_ENVIRONMENT ?? '')
-        || Date.parse(snapshot.snapshotExpiresAt) <= Date.now()) throw new Error('当前权限快照与应用身份或部署范围不一致')
+        || !(Date.parse(snapshot.snapshotExpiresAt) > Date.now())) throw new Error('当前权限快照与应用身份或部署范围不一致')
       if (serial !== generation.current) return
       setAuthorization({identity, snapshot, binding: snapshotContext(snapshot, capture.epoch),
         user: {id: identity.subject, tenantId: identity.tenantId, identitySub: identity.subject}})
@@ -63,38 +68,61 @@ export const AuthProvider = ({children}: PropsWithChildren) => {
         setError(failure instanceof Error ? failure.message : '权限视图不可用')
       }
       throw failure
-    } finally { if (serial === generation.current) setLoading(false) }
+    } finally {
+      if (pending.current === controller) pending.current = null
+      if (serial === generation.current) setLoading(false)
+    }
   }, [authClient, clearAuthorization])
-  const login = useCallback(() => {
+  const login = useCallback(async (returnTo = '/overview') => {
+    if (pendingLogin.current) return
+    const operation = new AbortController()
+    pendingLogin.current = operation
     clearAuthorization()
-    setLoading(true)
     setError(undefined)
-    try { authClient.login() }
-    catch (failure) { setLoading(false); setError(failure instanceof Error ? failure.message : '登录失败') }
-  }, [authClient, clearAuthorization])
-  const logout = useCallback(async () => {
-    const serial = clearAuthorization()
     try {
-      const result = await authClient.logout()
-      if (serial === generation.current) setError(result.remoteState === 'CONFIRMED' ? undefined : '本地已退出，远端令牌撤销待恢复')
+      if (await authClient.login(returnTo, {signal: operation.signal})) await refreshAuthorization()
+    } catch (failure) {
+      if (!operation.signal.aborted) setError(failure instanceof Error ? failure.message : '登录失败')
+    } finally {
+      if (pendingLogin.current === operation) pendingLogin.current = null
+    }
+  }, [authClient, clearAuthorization, refreshAuthorization])
+  const logout = useCallback(async (sso = false) => {
+    const serial = clearAuthorization()
+    pendingLogin.current?.abort()
+    setError(undefined)
+    try {
+      authClient.logout(sso)
     } catch (failure) {
       if (serial === generation.current) setError(failure instanceof Error ? failure.message : '统一身份退出失败')
     }
   }, [authClient, clearAuthorization])
   useEffect(() => {
-    const unsubscribe = subscribeAuthorizationFailure(clearAuthorization)
+    const unsubscribeFailure = subscribeAuthorizationFailure(status => {
+      clearAuthorization()
+      setError(status === 403 ? '当前身份无权访问授柄管理资源' : undefined)
+    })
+    const unsubscribeEpoch = authClient.context.subscribe(() => {
+      clearAuthorization()
+      setError(undefined)
+    })
     let active = true
     queueMicrotask(() => { if (active) void refreshAuthorization().catch(() => undefined) })
-    return () => { active = false; unsubscribe(); generation.current += 1; pending.current?.abort() }
-  }, [refreshAuthorization, clearAuthorization])
+    return () => {
+      active = false
+      unsubscribeFailure()
+      unsubscribeEpoch()
+      generation.current += 1
+      pending.current?.abort()
+      pendingLogin.current?.abort()
+      queryClient.clear()
+    }
+  }, [refreshAuthorization, clearAuthorization, authClient, queryClient])
   useEffect(() => {
     if (!authorization) return
     const deadline = setTimeout(clearAuthorization, Math.max(1, Math.min(Date.parse(authorization.snapshot.snapshotExpiresAt) - Date.now(), 2_147_483_647)))
-    const unsubscribe = authClient.context.subscribe(() => {
-      if (authorization.binding.requestEpoch !== authClient.context.epoch) clearAuthorization()
-    })
-    return () => { clearTimeout(deadline); unsubscribe() }
-  }, [authorization, authClient, clearAuthorization])
+    return () => clearTimeout(deadline)
+  }, [authorization, clearAuthorization])
   const value = useMemo(() => ({loading, bootstrap: authorization, error, login, logout, refreshAuthorization}),
     [loading, authorization, error, login, logout, refreshAuthorization])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

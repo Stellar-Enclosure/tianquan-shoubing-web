@@ -19,6 +19,13 @@ See [routes](src/app/router.tsx) and [feature modules](src/features/). Authentic
 
 The console manages identity/OAuth resources; RBAC role graphs, constraints and active-role governance are owned by [tianquan-jianshen-web](https://github.com/Stellar-Enclosure/tianquan-jianshen-web). Tokens and signing keys remain server responsibilities. The application supports standalone/portal embedding with `VITE_BASE_PATH`; a frontend build does not verify real consent, token revocation or key rotation.
 
+
+## Shoubing management Resource
+
+Build the management console with `VITE_TIANQUAN_SHOUBING_OAUTH_CONFIG` containing the approved HTTPS `webOrigin`, `apiBaseUrl`, `resource`, `activeResource`, and PUBLIC `registrations`. Each registration fixes the tenant, issuer, client ID, issuer authorization and token endpoints, JWKS, scopes, browser-binding flag, exact callback and optional popup callback. Set `VITE_BASE_PATH` to the static application prefix and set `VITE_PERMISSION_NAMESPACE` and `VITE_PERMISSION_ENVIRONMENT` to the deployed catalog scope.
+
+Use the SPA fallback for the exact `/auth/oidc/callback/<id>`, `/auth/oidc/popup/<id>`, and `/auth/standalone/<id>` routes under the application prefix. The management console sends its own Resource Bearer over HTTPS without cookies. The issuer serves its own tenant login, consent and SSO logout forms with its session cookie and CSRF checks. Local exit clears the management grant. SSO exit opens the issuer's logout confirmation page.
+
 ## Build and test
 
 Requires Node 24 and npm 11. After the SDKs are published:

@@ -87,12 +87,17 @@ export const AdminLayout = ({ children, embedded = false }: PropsWithChildren<{ 
                 menu: [
                     {
                         key: 'logout',
-                        label: '退出登录',
+                        label: '退出授柄管理端',
                         icon: <LogoutOutlined/>,
                         onClick: () => {
                             void auth.logout()
                             navigate('/login', { replace: true })
                         },
+                    },
+                    {
+                        key: 'logout-sso',
+                        label: '退出统一身份',
+                        onClick: () => { void auth.logout(true) },
                     },
                 ],
             }

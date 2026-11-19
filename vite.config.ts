@@ -44,16 +44,6 @@ export default defineConfig(async ({mode, command}) => {
       host: '127.0.0.1',
       port: 18121,
       strictPort: true,
-      proxy: {
-        '/apps': {
-          target: process.env.TIANQUAN_SHOUBING_AUTH_PROXY ?? 'http://127.0.0.1:18180',
-          changeOrigin: false,
-        },
-        '/api': {
-          target: process.env.TIANQUAN_SHOUBING_ADMIN_PROXY ?? 'http://127.0.0.1:18180',
-          changeOrigin: true,
-        },
-      },
     },
     build: { sourcemap: false, chunkSizeWarningLimit: 900 },
     test: {
@@ -61,12 +51,6 @@ export default defineConfig(async ({mode, command}) => {
       fileParallelism: false,
       setupFiles: './src/test/setup.ts',
       exclude: ['node_modules/**', 'dist/**'],
-        env: {
-            VITE_TIANQUAN_SHOUBING_ISSUER: 'http://127.0.0.1:18120',
-            VITE_TIANQUAN_SHOUBING_CLIENT_ID: 'test-client',
-            VITE_TIANQUAN_SHOUBING_RESOURCE: 'http://127.0.0.1:18120',
-            VITE_DEFAULT_TENANT_ID: 'default',
-        },
     },
   }
 })
