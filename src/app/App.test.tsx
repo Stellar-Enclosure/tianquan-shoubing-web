@@ -1,4 +1,5 @@
 vi.mock('../permissions/FieldCatalog', () => ({FieldCatalogProvider: ({children}: {children: ReactNode}) => children, useWritableFields: () => true}))
+import {type WorkbenchHost, type WorkbenchPort} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {authorizationFixture} from '../test/permissionFixtures'
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
@@ -266,5 +267,52 @@ describe('Tianquan-Shoubing Admin application providers', () => {
     fireEvent.click(screen.getByText('OAuth 与资源'))
     expect(screen.getByText('OAuth 客户端').closest('.ant-menu-item')).toHaveClass('ant-menu-item-selected')
     expect(await screen.findByText(/Client 或 Grant 不存在/)).toBeInTheDocument()
+  })
+
+  it('switches App into workbench-1 mode with WorkbenchHost, omits sidebar and breadcrumb, and enforces present permissions', async () => {
+    const capturedPorts: WorkbenchPort[] = []
+    const catalogs: Array<{status: string; pages: readonly {pattern: string}[]}> = []
+    const host: WorkbenchHost = {
+      attach: (port) => {
+        capturedPorts.push(port)
+        return {ok: true}
+      },
+      reportCatalog: (update) => {
+        catalogs.push(update)
+        return {ok: true}
+      },
+      requestNavigation: () => ({ok: true}),
+    }
+    ;(window as { $wujie?: unknown }).$wujie = { props: { embedded: true, workbenchHost: host } }
+    try {
+      render(<App embedded />)
+      await waitFor(() => expect(capturedPorts.length).toBeGreaterThan(0))
+      expect(screen.queryByRole('navigation', {name: '主菜单'})).not.toBeInTheDocument()
+      expect(screen.queryByText('统一身份平台')).not.toBeInTheDocument()
+      expect(screen.queryByText('alice')).not.toBeInTheDocument()
+
+      const port = capturedPorts[0]!
+      const shown = await port.present({
+        mode: 'show',
+        navigationId: 1,
+        tabKey: '["tianquan-shoubing","tianquan-shoubing.page.users"]',
+        target: {path: '/users', search: ''},
+        signal: new AbortController().signal,
+      })
+      expect(shown).toEqual({ok: true})
+      await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument())
+      expect(screen.queryByRole('navigation', {name: '主菜单'})).not.toBeInTheDocument()
+
+      const missing = await port.present({
+        mode: 'show',
+        navigationId: 2,
+        tabKey: '["tianquan-shoubing","missing"]',
+        target: {path: '/missing', search: ''},
+        signal: new AbortController().signal,
+      })
+      expect(missing).toEqual({ok: false, code: 'NOT_FOUND'})
+    } finally {
+      delete (window as { $wujie?: unknown }).$wujie
+    }
   })
 })

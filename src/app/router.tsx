@@ -21,7 +21,7 @@ const AuditLogPage = lazy(() => import('../features/audits/AuditLogPage').then(m
 
 const PageFallback = () => <Spin style={{ display: 'grid', placeItems: 'center', minHeight: 200 }} />
 
-const LoginRoute = () => {
+export const LoginRoute = () => {
   const auth = useAuth()
   const {state} = useLocation()
   const returnTo = typeof state?.from === 'string' && state.from.startsWith('/') && !state.from.startsWith('//')
@@ -31,7 +31,7 @@ const LoginRoute = () => {
   return <CentralLoginPage returnTo={returnTo} />
 }
 
-const ConsoleGuard = ({ embedded }: { readonly embedded: boolean }) => {
+export const ConsoleGuard = ({ embedded }: { readonly embedded: boolean }) => {
   const auth = useAuth()
   const {pathname} = useLocation()
   if (auth.loading) return <Spin fullscreen description="校验统一登录态" />
@@ -39,7 +39,7 @@ const ConsoleGuard = ({ embedded }: { readonly embedded: boolean }) => {
   return <AdminLayout embedded={embedded}><Outlet /></AdminLayout>
 }
 
-function OAuthCallback({popup = false}: {readonly popup?: boolean}) {
+export function OAuthCallback({popup = false}: {readonly popup?: boolean}) {
   const [url] = useState(() => window.location.href)
   const [status, setStatus] = useState<'pending' | 'done' | 'failed'>('pending')
   const navigate = useNavigate()
@@ -57,7 +57,7 @@ function OAuthCallback({popup = false}: {readonly popup?: boolean}) {
     extra={status === 'failed' && !popup ? <Link to="/login">返回授柄</Link> : undefined} />
 }
 
-function StandaloneLogin() {
+export function StandaloneLogin() {
   const {registrationId = ''} = useParams()
   const [params] = useSearchParams()
   const [pending, setPending] = useState(false)
@@ -77,7 +77,27 @@ function StandaloneLogin() {
     extra={<Button type="primary" loading={pending} onClick={() => void start()}>使用统一身份登录</Button>} />
 }
 
-const AuthorizationHost = () => <AuthProvider><FieldCatalogProvider><Outlet /></FieldCatalogProvider></AuthProvider>
+export const AuthorizationHost = () => <AuthProvider><FieldCatalogProvider><Outlet /></FieldCatalogProvider></AuthProvider>
+
+export const shoubingBusinessRoutes = [
+  { path: 'overview', element: <RequireResource resourceKey="tianquan-shoubing.page.overview"><OverviewPage /></RequireResource> },
+  { path: 'users', element: <RequireResource resourceKey="tianquan-shoubing.page.users"><UserListPage /></RequireResource> },
+  { path: 'clients', element: <RequireResource resourceKey="tianquan-shoubing.page.clients"><ClientListPage /></RequireResource> },
+  { path: 'tenants', element: <RequireResource resourceKey="tianquan-shoubing.page.tenants"><TenantListPage /></RequireResource> },
+  { path: 'clients/:clientId/resource-grants', element: <RequireResource resourceKey="tianquan-shoubing.page.clients.clientId.resource.grants"><ClientResourceGrantPage /></RequireResource> },
+  { path: 'resource-servers', element: <RequireResource resourceKey="tianquan-shoubing.page.resource.servers"><ResourceServerListPage /></RequireResource> },
+  { path: 'keys', element: <RequireResource resourceKey="tianquan-shoubing.page.keys"><SigningKeyPage /></RequireResource> },
+  { path: 'sessions', element: <RequireResource resourceKey="tianquan-shoubing.page.sessions"><DeviceSessionPage /></RequireResource> },
+  { path: 'audits', element: <RequireResource resourceKey="tianquan-shoubing.page.audits"><AuditLogPage /></RequireResource> },
+]
+
+export const wrapRouterBoundary = (node: React.ReactNode) => (
+  <AppErrorBoundary>
+    <Suspense fallback={<PageFallback />}>
+      {node}
+    </Suspense>
+  </AppErrorBoundary>
+)
 
 export const AppRouter = ({ embedded = false }: { readonly embedded?: boolean }) => (
   <AppErrorBoundary>
@@ -90,15 +110,9 @@ export const AppRouter = ({ embedded = false }: { readonly embedded?: boolean })
           <Route path="/login" element={<LoginRoute />} />
           <Route element={<ConsoleGuard embedded={embedded} />}>
             <Route index element={<Navigate to="/overview" replace />} />
-            <Route path="/overview" element={<RequireResource resourceKey="tianquan-shoubing.page.overview"><OverviewPage /></RequireResource>} />
-            <Route path="/users" element={<RequireResource resourceKey="tianquan-shoubing.page.users"><UserListPage /></RequireResource>} />
-            <Route path="/clients" element={<RequireResource resourceKey="tianquan-shoubing.page.clients"><ClientListPage /></RequireResource>} />
-            <Route path="/tenants" element={<RequireResource resourceKey="tianquan-shoubing.page.tenants"><TenantListPage /></RequireResource>} />
-            <Route path="/clients/:clientId/resource-grants" element={<RequireResource resourceKey="tianquan-shoubing.page.clients.clientId.resource.grants"><ClientResourceGrantPage /></RequireResource>}/>
-            <Route path="/resource-servers" element={<RequireResource resourceKey="tianquan-shoubing.page.resource.servers"><ResourceServerListPage /></RequireResource>}/>
-            <Route path="/keys" element={<RequireResource resourceKey="tianquan-shoubing.page.keys"><SigningKeyPage /></RequireResource>} />
-            <Route path="/sessions" element={<RequireResource resourceKey="tianquan-shoubing.page.sessions"><DeviceSessionPage /></RequireResource>} />
-            <Route path="/audits" element={<RequireResource resourceKey="tianquan-shoubing.page.audits"><AuditLogPage /></RequireResource>} />
+            {shoubingBusinessRoutes.map((route) => (
+              <Route key={route.path} path={`/${route.path}`} element={route.element} />
+            ))}
           </Route>
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Route>

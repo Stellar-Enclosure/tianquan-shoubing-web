@@ -4,6 +4,7 @@ import type {ItemType} from 'antd/es/breadcrumb/Breadcrumb'
 import {HomeOutlined, LogoutOutlined} from '@ant-design/icons'
 import {
     EnterpriseLayout,
+    useEmbeddedWorkbench,
     type EnterpriseLayoutConfig,
     type EnterpriseNavigationItem,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
@@ -52,6 +53,7 @@ const PATH_LABELS: Record<string, string> = {
 
 export const AdminLayout = ({ children, embedded = false }: PropsWithChildren<{ readonly embedded?: boolean }>) => {
     const auth = useAuth()
+    const { embedded: workbenchEmbedded } = useEmbeddedWorkbench()
     const navigate = useNavigate()
     const location = useLocation()
     const { has } = useResourcePermission()
@@ -108,6 +110,10 @@ export const AdminLayout = ({ children, embedded = false }: PropsWithChildren<{ 
     const layoutConfig: EnterpriseLayoutConfig = embedded
         ? {...config, hideHeader: true, hideFooter: true}
         : config
+
+    if (workbenchEmbedded) {
+        return <>{children}</>
+    }
 
     return (
         <EnterpriseLayout config={layoutConfig}>
