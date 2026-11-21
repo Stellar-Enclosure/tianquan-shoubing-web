@@ -20,11 +20,11 @@ import {
     Typography,
 } from 'antd'
 import {CopyOutlined, DeleteOutlined, EditOutlined, LinkOutlined, PlusOutlined, ReloadOutlined} from '@ant-design/icons'
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {useNavigate, useSearchParams} from 'react-router-dom'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {httpClient, useAuth} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {normalizePage} from '../../api/page'
 import type {
     CreateOAuthClientDTO,
@@ -99,44 +99,59 @@ const validateAllowedScopes = async (_rule: unknown, value: unknown): Promise<vo
 }
 
 export const ClientListPage = () => {
+  const auth = useAuth()
+  const [searchParams] = useSearchParams()
+  const { has } = useResourcePermission()
+  const tenantRealm = auth.bootstrap?.user.tenantId
+    ? `tenant:${auth.bootstrap.user.tenantId}`
+    : undefined
+  const canSelectPlatform = has('tianquan-shoubing.button.ClientListPage.admin1')
+  const requestedRealm = searchParams.get('realm')
+  const realm = requestedRealm === 'platform' && canSelectPlatform
+    ? 'platform'
+    : tenantRealm
+
+  return (
+    <ClientListPageInner
+      key={realm ?? 'default'}
+      realm={realm}
+      tenantRealm={tenantRealm}
+      canSelectPlatform={canSelectPlatform}
+    />
+  )
+}
+
+const ClientListPageInner = ({
+  realm,
+  tenantRealm,
+  canSelectPlatform,
+}: {
+  realm?: string
+  tenantRealm?: string
+  canSelectPlatform: boolean
+}) => {
+  const {embedded} = useEmbeddedWorkbench()
   const createWritable = useWritableFields('CreateOAuthClientDTO')
   const updateWritable = useWritableFields('UpdateOAuthClientDTO')
   const rotateWritable = useWritableFields('RotateClientSecretDTO')
   const uriWritable = useWritableFields('OAuthValueDTO')
-  const auth = useAuth()
   const queryClient = useQueryClient()
-    const navigate = useNavigate()
+  const navigate = useNavigate()
   const { has } = useResourcePermission()
-    const [searchParams, setSearchParams] = useSearchParams()
-    const tenantRealm = auth.bootstrap?.user.tenantId
-        ? `tenant:${auth.bootstrap.user.tenantId}`
-        : undefined
-    const canSelectPlatform = has('tianquan-shoubing.button.ClientListPage.admin1')
-    const requestedRealm = searchParams.get('realm')
-    const realm = requestedRealm === 'platform' && canSelectPlatform
-        ? 'platform'
-        : tenantRealm
-    const [createOpen, setCreateOpen] = useState(false)
-    const [detailClient, setDetailClient] = useState<OAuthClientVO | null>(null)
-    const [editOpen, setEditOpen] = useState(false)
-    const [rotateOpen, setRotateOpen] = useState(false)
-    const [oneTimeCredentials, setOneTimeCredentials] = useState<CreatedOAuthClientVO | RotatedClientSecretVO | null>(null)
-    const [addUriType, setAddUriType] = useState<'redirect' | 'resource' | null>(null)
-    const [createForm] = Form.useForm()
-    const [editForm] = Form.useForm()
-    const [uriForm] = Form.useForm()
-    const [filterForm] = Form.useForm<ClientFilterForm>()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [detailClient, setDetailClient] = useState<OAuthClientVO | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
+  const [rotateOpen, setRotateOpen] = useState(false)
+  const [oneTimeCredentials, setOneTimeCredentials] = useState<CreatedOAuthClientVO | RotatedClientSecretVO | null>(null)
+  const [addUriType, setAddUriType] = useState<'redirect' | 'resource' | null>(null)
+  const [createForm] = Form.useForm()
+  const [editForm] = Form.useForm()
+  const [uriForm] = Form.useForm()
+  const [filterForm] = Form.useForm<ClientFilterForm>()
   const [messageApi, contextHolder] = message.useMessage()
-    const submitted = readClientFilter(searchParams)
-    const requestQuery = buildClientQuery({...submitted, realm}, searchParams.has('page') || searchParams.has('size'))
-
-    useEffect(() => {
-        setDetailClient(null)
-        setOneTimeCredentials(null)
-        setEditOpen(false)
-        setRotateOpen(false)
-        setAddUriType(null)
-    }, [realm])
+  const submitted = readClientFilter(searchParams)
+  const requestQuery = buildClientQuery({...submitted, realm}, searchParams.has('page') || searchParams.has('size'))
 
   const clientsQuery = useQuery({
     queryKey: ['tianquan-shoubing', 'clients', realm, requestQuery],
@@ -271,91 +286,87 @@ export const ClientListPage = () => {
   return (
     <>
       {contextHolder}
-      <Card
-          title="OAuth 客户端"
-          extra={
-              <Space>
-                  <Button icon={<ReloadOutlined/>} onClick={() => {
-                      void clientsQuery.refetch()
-                  }}>刷新</Button>
-                  {has('tianquan-shoubing.button.ClientListPage.create1') && (
-                      <Button type="primary" icon={<PlusOutlined/>}
-                              onClick={() => {
-                                  clearOneTimeCredentials()
-                                  setCreateOpen(true)
-                              }}>创建客户端</Button>
-                  )}
-              </Space>
-          }
-      >
-          <Form<ClientFilterForm>
-              form={filterForm}
-              layout="inline"
-              initialValues={{query: submitted.query, status: submitted.status, realm}}
-              onFinish={(values) => {
-                  setSearchParams(toClientSearchParams({
-                      page: 0,
-                      size: PAGE_SIZE,
-                      query: values.query,
-                      status: values.status,
-                      realm: values.realm === 'platform' && canSelectPlatform
-                          ? 'platform'
-                          : tenantRealm,
-                  }))
-              }}
-              style={{marginBottom: 16}}
-          >
-              <Form.Item name="query" label="客户端">
-                  <Input allowClear placeholder="Client ID/名称"/>
-              </Form.Item>
-              <Form.Item name="status" label="状态">
-                  <Select
-                      allowClear
-                      placeholder="全部"
-                      options={Object.keys(STATUS_COLORS).map((status) => ({label: status, value: status}))}
-                      style={{width: 160}}
-                  />
-              </Form.Item>
-              <Form.Item name="realm" label="Issuer Realm">
-                  <Select
-                      options={[
-                          ...(tenantRealm ? [{label: `当前租户 (${tenantRealm})`, value: tenantRealm}] : []),
-                          ...(canSelectPlatform ? [{label: '平台管理 (platform)', value: 'platform'}] : []),
-                      ]}
-                      style={{width: 240}}
-                  />
-              </Form.Item>
-              <Form.Item>
-                  <Space>
-                      <Button type="primary" htmlType="submit">查询</Button>
+      <WorkspaceList
+          ariaLabel="OAuth 客户端"
+          filters={
+              <Form<ClientFilterForm>
+                  form={filterForm}
+                  layout="inline"
+                  initialValues={{query: submitted.query, status: submitted.status, realm}}
+                  onFinish={(values) => {
+                      setSearchParams(toClientSearchParams({
+                          page: 0,
+                          size: PAGE_SIZE,
+                          query: values.query,
+                          status: values.status,
+                          realm: values.realm === 'platform' && canSelectPlatform
+                              ? 'platform'
+                              : tenantRealm,
+                      }))
+                  }}
+              >
+                  <Form.Item name="query" label="客户端">
+                      <Input allowClear placeholder="Client ID/名称"/>
+                  </Form.Item>
+                  <Form.Item name="status" label="状态">
+                      <Select
+                          allowClear
+                          placeholder="全部"
+                          options={Object.keys(STATUS_COLORS).map((status) => ({label: status, value: status}))}
+                          style={{width: 160}}
+                      />
+                  </Form.Item>
+                  <Form.Item name="realm" label="Issuer Realm">
+                      <Select
+                          options={[
+                              ...(tenantRealm ? [{label: `当前租户 (${tenantRealm})`, value: tenantRealm}] : []),
+                              ...(canSelectPlatform ? [{label: '平台管理 (platform)', value: 'platform'}] : []),
+                          ]}
+                          style={{width: 240}}
+                      />
+                  </Form.Item>
+                  <Form.Item>
+                      <Space>
+                          <Button type="primary" htmlType="submit">查询</Button>
                           <Button onClick={() => {
                               filterForm.resetFields()
                               setSearchParams(toClientSearchParams({page: 0, size: PAGE_SIZE, realm}))
                           }}>重置</Button>
+                      </Space>
+                  </Form.Item>
+              </Form>
+          }
+          toolbar={
+              <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                  {!embedded ? <Typography.Text strong>OAuth 客户端</Typography.Text> : <span />}
+                  <Space>
+                      <Button icon={<ReloadOutlined/>} onClick={() => {
+                          void clientsQuery.refetch()
+                      }}>刷新</Button>
+                      {has('tianquan-shoubing.button.ClientListPage.create1') && (
+                          <Button type="primary" icon={<PlusOutlined/>}
+                                  onClick={() => {
+                                      clearOneTimeCredentials()
+                                      setCreateOpen(true)
+                                  }}>创建客户端</Button>
+                      )}
                   </Space>
-              </Form.Item>
-          </Form>
-          <PageState
-              loading={clientsQuery.isPending}
-              error={clientsQuery.error}
-              empty={clientsQuery.data?.content.length === 0}
-              emptyDescription="暂无客户端"
-              onRetry={() => {
+              </Space>
+          }
+          pageState={{
+              loading: clientsQuery.isPending,
+              error: clientsQuery.error,
+              empty: clientsQuery.data?.content.length === 0,
+              emptyDescription: '暂无客户端',
+              onRetry: () => {
                   void clientsQuery.refetch()
-              }}
-          >
+              },
+          }}
+          table={
               <Table<OAuthClientVO>
                   rowKey="clientId"
                   dataSource={clientsQuery.data?.content ?? []}
-                  pagination={{
-                      current: (clientsQuery.data?.page ?? submitted.page) + 1,
-                      pageSize: clientsQuery.data?.size || submitted.size,
-                      total: clientsQuery.data?.totalElements ?? 0,
-                      showTotal: (total) => `共 ${total} 条`,
-                      onChange: (page, size) => {
-                          setSearchParams(toClientSearchParams({...submitted, page: page - 1, size, realm}))
-                      },
-                  }}
+                  pagination={false}
                   onRow={(row) => ({onClick: () => setDetailClient(row), style: {cursor: 'pointer'}})}
                   columns={[
                       {title: 'App ID', dataIndex: 'appId', ellipsis: true},
@@ -375,8 +386,19 @@ export const ClientListPage = () => {
                       {title: 'Resource URI', dataIndex: 'resourceUris', render: (v: readonly string[]) => `${v.length} 个`},
                   ]}
               />
-        </PageState>
-      </Card>
+          }
+          pagination={{
+              mode: 'page',
+              current: (clientsQuery.data?.page ?? submitted.page) + 1,
+              pageSize: clientsQuery.data?.size || submitted.size,
+              total: clientsQuery.data?.totalElements ?? 0,
+              showSizeChanger: false,
+              onChange: (page, size) => {
+                  setSearchParams(toClientSearchParams({...submitted, page: page - 1, size, realm}))
+              },
+          }}
+          footer={`共 ${clientsQuery.data?.totalElements ?? 0} 条`}
+      />
 
         {/* Detail Drawer */}
         <Drawer

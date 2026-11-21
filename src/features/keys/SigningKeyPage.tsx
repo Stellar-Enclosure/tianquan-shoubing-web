@@ -1,12 +1,12 @@
 import {useWritableFields} from '../../permissions/FieldCatalog'
 import {useResourcePermission} from '../../permissions/useResourcePermission'
-import {Button, Card, Form, Input, message, Modal, Select, Space, Table, Tag, Typography} from 'antd'
+import {Button, Form, Input, message, Modal, Select, Space, Table, Tag, Typography} from 'antd'
 import {CheckCircleOutlined, PlusOutlined, ReloadOutlined, StopOutlined} from '@ant-design/icons'
 import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {httpClient, useAuth} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import type {SigningKeyVO} from '../../api/types'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -16,6 +16,7 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 export const SigningKeyPage = () => {
+  const {embedded} = useEmbeddedWorkbench()
   const publishWritable = useWritableFields('PublishSigningKeyDTO')
   const statusWritable = useWritableFields('ResourceVersionDTO')
     const auth = useAuth()
@@ -94,44 +95,49 @@ export const SigningKeyPage = () => {
   return (
       <>
           {contextHolder}
-          <Card
-              title="签名密钥"
-              extra={
-                  <Space>
-                  <Button icon={<ReloadOutlined/>} onClick={() => {
-                      void keysQuery.refetch()
-                  }}>刷新</Button>
-                  {tenantRealm && canSelectPlatform && (
-                      <Select
-                          value={realm}
-                          aria-label="Issuer Realm"
-                          options={[
-                              {label: `当前租户 (${tenantRealm})`, value: tenantRealm},
-                              {label: '平台管理 (platform)', value: 'platform'},
-                          ]}
-                          onChange={(value: string) => setSearchParams({realm: value})}
-                          style={{width: 240}}
-                      />
-                  )}
-                      {has('tianquan-shoubing.button.SigningKeyPage.publish1') && (
-                          <Button type="primary" icon={<PlusOutlined/>}
-                                  onClick={() => setPublishOpen(true)}>预发布密钥</Button>
-                      )}
+          <WorkspaceList
+              ariaLabel="签名密钥"
+              toolbar={
+                  <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                      <Space wrap>
+                          {!embedded && <Typography.Text strong>签名密钥</Typography.Text>}
+                          <Typography.Text type="secondary">
+                              私钥材料永不返回浏览器。公钥 JWK 供外部验证 Tianquan-Shoubing 签名用。密钥生命周期：预发布 → 激活 → 退役。
+                          </Typography.Text>
+                      </Space>
+                      <Space>
+                          <Button icon={<ReloadOutlined/>} onClick={() => {
+                              void keysQuery.refetch()
+                          }}>刷新</Button>
+                          {tenantRealm && canSelectPlatform && (
+                              <Select
+                                  value={realm}
+                                  aria-label="Issuer Realm"
+                                  options={[
+                                      {label: `当前租户 (${tenantRealm})`, value: tenantRealm},
+                                      {label: '平台管理 (platform)', value: 'platform'},
+                                  ]}
+                                  onChange={(value: string) => setSearchParams({realm: value})}
+                                  style={{width: 240}}
+                              />
+                          )}
+                          {has('tianquan-shoubing.button.SigningKeyPage.publish1') && (
+                              <Button type="primary" icon={<PlusOutlined/>}
+                                      onClick={() => setPublishOpen(true)}>预发布密钥</Button>
+                          )}
+                      </Space>
                   </Space>
               }
-          >
-              <Typography.Paragraph type="secondary">
-                  私钥材料永不返回浏览器。公钥 JWK 供外部验证 Tianquan-Shoubing 签名用。密钥生命周期：预发布 → 激活 → 退役。
-              </Typography.Paragraph>
-              <PageState
-                  loading={keysQuery.isPending}
-                  error={keysQuery.error}
-                  empty={keysQuery.data?.length === 0}
-                  emptyDescription="暂无签名密钥，请预发布一个"
-                  onRetry={() => {
+              pageState={{
+                  loading: keysQuery.isPending,
+                  error: keysQuery.error,
+                  empty: keysQuery.data?.length === 0,
+                  emptyDescription: '暂无签名密钥，请预发布一个',
+                  onRetry: () => {
                       void keysQuery.refetch()
-                  }}
-              >
+                  },
+              }}
+              table={
                   <Table<SigningKeyVO>
                       rowKey="kid"
                       dataSource={keysQuery.data ?? []}
@@ -175,8 +181,8 @@ export const SigningKeyPage = () => {
                           },
                       ]}
                   />
-              </PageState>
-          </Card>
+              }
+          />
 
           {/* Publish Modal */}
           <Modal okButtonProps={{disabled: !publishWritable}}

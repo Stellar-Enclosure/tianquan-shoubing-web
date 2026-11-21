@@ -1,9 +1,9 @@
-import {Button, Card, Form, Input, Select, Space, Table, Tag} from 'antd'
+import {Button, Form, Input, Select, Space, Table, Tag, Typography} from 'antd'
 import {ReloadOutlined} from '@ant-design/icons'
 import {useSearchParams} from 'react-router-dom'
 import {useQuery} from '@tanstack/react-query'
 import {httpClient} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import type {AuditFilter, AuditPageVO, AuditVO} from '../../api/types'
 
 const PAGE_SIZE = 20
@@ -49,6 +49,7 @@ const localDateTime = (value?: string): string | undefined => {
 }
 
 export const AuditLogPage = () => {
+  const {embedded} = useEmbeddedWorkbench()
   const [searchParams, setSearchParams] = useSearchParams()
   const submitted = readAuditFilter(searchParams)
   const requestQuery = buildAuditQuery(submitted)
@@ -59,79 +60,77 @@ export const AuditLogPage = () => {
   })
 
   return (
-    <Card
-      title={`安全审计（${query.data?.totalElements ?? 0}）`}
-      extra={<Button icon={<ReloadOutlined/>} onClick={() => { void query.refetch() }}>刷新</Button>}
-    >
-      <Form<AuditFilterForm>
-        key={searchParams.toString()}
-        layout="inline"
-        initialValues={{
-          actorSub: submitted.actorSub,
-          eventType: submitted.eventType,
-          result: submitted.result,
-          from: localDateTime(submitted.from),
-          to: localDateTime(submitted.to),
-          traceId: submitted.traceId,
-        }}
-        onFinish={(values) => {
-          setSearchParams(toAuditSearchParams({
-            page: 0, size: PAGE_SIZE, ...values,
-            from: values.from ? new Date(values.from).toISOString() : undefined,
-            to: values.to ? new Date(values.to).toISOString() : undefined,
-          }))
-        }}
-        style={{marginBottom: 16}}
-      >
-        <Form.Item name="actorSub" label="操作者">
-          <Input allowClear placeholder="identitySub"/>
-        </Form.Item>
-        <Form.Item name="eventType" label="事件">
-          <Input allowClear placeholder="LOGIN_SUCCEEDED"/>
-        </Form.Item>
-        <Form.Item name="result" label="结果">
-          <Select
-            allowClear
-            placeholder="全部"
-            options={['SUCCESS', 'FAILURE'].map((value) => ({label: value, value}))}
-            style={{width: 140}}
-          />
-        </Form.Item>
-        <Form.Item name="from" label="开始时间">
-          <Input type="datetime-local" step="0.001"/>
-        </Form.Item>
-        <Form.Item name="to" label="结束时间">
-          <Input type="datetime-local" step="0.001"/>
-        </Form.Item>
-        <Form.Item name="traceId" label="Trace ID">
-          <Input allowClear placeholder="trace-id"/>
-        </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit">查询</Button>
-            <Button onClick={() => setSearchParams(toAuditSearchParams({page: 0, size: PAGE_SIZE}))}>重置</Button>
-          </Space>
-        </Form.Item>
-      </Form>
-      <PageState
-        loading={query.isPending}
-        error={query.error}
-        empty={query.data?.content.length === 0}
-        emptyDescription="暂无审计记录"
-        onRetry={() => { void query.refetch() }}
-      >
+    <WorkspaceList
+      ariaLabel="安全审计"
+      filters={
+        <Form<AuditFilterForm>
+          key={searchParams.toString()}
+          layout="inline"
+          initialValues={{
+            actorSub: submitted.actorSub,
+            eventType: submitted.eventType,
+            result: submitted.result,
+            from: localDateTime(submitted.from),
+            to: localDateTime(submitted.to),
+            traceId: submitted.traceId,
+          }}
+          onFinish={(values) => {
+            setSearchParams(toAuditSearchParams({
+              page: 0, size: PAGE_SIZE, ...values,
+              from: values.from ? new Date(values.from).toISOString() : undefined,
+              to: values.to ? new Date(values.to).toISOString() : undefined,
+            }))
+          }}
+        >
+          <Form.Item name="actorSub" label="操作者">
+            <Input allowClear placeholder="identitySub"/>
+          </Form.Item>
+          <Form.Item name="eventType" label="事件">
+            <Input allowClear placeholder="LOGIN_SUCCEEDED"/>
+          </Form.Item>
+          <Form.Item name="result" label="结果">
+            <Select
+              allowClear
+              placeholder="全部"
+              options={['SUCCESS', 'FAILURE'].map((value) => ({label: value, value}))}
+              style={{width: 140}}
+            />
+          </Form.Item>
+          <Form.Item name="from" label="开始时间">
+            <Input type="datetime-local" step="0.001"/>
+          </Form.Item>
+          <Form.Item name="to" label="结束时间">
+            <Input type="datetime-local" step="0.001"/>
+          </Form.Item>
+          <Form.Item name="traceId" label="Trace ID">
+            <Input allowClear placeholder="trace-id"/>
+          </Form.Item>
+          <Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit">查询</Button>
+              <Button onClick={() => setSearchParams(toAuditSearchParams({page: 0, size: PAGE_SIZE}))}>重置</Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      }
+      toolbar={
+        <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+          {!embedded ? <Typography.Text strong>{`安全审计（${query.data?.totalElements ?? 0}）`}</Typography.Text> : <span />}
+          <Button icon={<ReloadOutlined/>} onClick={() => { void query.refetch() }}>刷新</Button>
+        </Space>
+      }
+      pageState={{
+        loading: query.isPending,
+        error: query.error,
+        empty: query.data?.content.length === 0,
+        emptyDescription: '暂无审计记录',
+        onRetry: () => { void query.refetch() },
+      }}
+      table={
         <Table<AuditVO>
           rowKey="id"
           dataSource={query.data?.content ?? []}
-          pagination={{
-            current: (query.data?.page ?? submitted.page) + 1,
-            pageSize: query.data?.size ?? submitted.size,
-            total: query.data?.totalElements ?? 0,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, size) => {
-              setSearchParams(toAuditSearchParams({...submitted, page: page - 1, size}))
-            },
-          }}
+          pagination={false}
           columns={[
             {title: '时间', dataIndex: 'occurredAt'},
             {title: '事件', dataIndex: 'eventType'},
@@ -141,7 +140,18 @@ export const AuditLogPage = () => {
             {title: '原因', dataIndex: 'reason'},
           ]}
         />
-      </PageState>
-    </Card>
+      }
+      pagination={{
+        mode: 'page',
+        current: (query.data?.page ?? submitted.page) + 1,
+        pageSize: query.data?.size ?? submitted.size,
+        total: query.data?.totalElements ?? 0,
+        showSizeChanger: false,
+        onChange: (page, size) => {
+          setSearchParams(toAuditSearchParams({...submitted, page: page - 1, size}))
+        },
+      }}
+      footer={`共 ${query.data?.totalElements ?? 0} 条`}
+    />
   )
 }

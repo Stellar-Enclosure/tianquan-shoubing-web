@@ -3,7 +3,6 @@ import {useResourcePermission} from '../../permissions/useResourcePermission'
 import {
     Alert,
     Button,
-    Card,
     Descriptions,
     Form,
     Input,
@@ -18,11 +17,11 @@ import {
     Typography,
 } from 'antd'
 import {ArrowLeftOutlined, DeleteOutlined, LinkOutlined, ReloadOutlined} from '@ant-design/icons'
-import {useEffect, useMemo, useState} from 'react'
+import {useMemo, useState} from 'react'
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {httpClient, useAuth} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench, useWorkbenchLeaveGuard} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {normalizePage, type IdentityPage} from '../../api/page'
 import type {
     BatchClientResourceGrantDTO,
@@ -70,14 +69,10 @@ const grantContext = (grant: ClientResourceGrantVO): string => {
 }
 
 export const ClientResourceGrantPage = () => {
-  const grantWritable = useWritableFields('UpsertClientResourceGrantDTO')
-  const deleteWritable = useWritableFields('DeleteClientResourceGrantDTO')
-  const batchWritable = useWritableFields('BatchClientResourceGrantDTO')
     const {clientId} = useParams<{ clientId: string }>()
     const auth = useAuth()
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
-    const queryClient = useQueryClient()
     const {has} = useResourcePermission()
     const tenantRealm = auth.bootstrap?.user.tenantId
         ? `tenant:${auth.bootstrap.user.tenantId}`
@@ -86,6 +81,23 @@ export const ClientResourceGrantPage = () => {
     const realm = searchParams.get('realm') === 'platform' && canSelectPlatform
         ? 'platform'
         : tenantRealm
+
+    if (!clientId) {
+        return <Result status="error" title="缺少 clientId 参数"
+                       extra={<Button onClick={() => navigate('/clients' + (realm ? `?${new URLSearchParams({realm}).toString()}` : ''))}>返回客户端列表</Button>}/>
+    }
+
+    return <ClientResourceGrantInner key={`${clientId}:${realm ?? 'default'}`} clientId={clientId} realm={realm} />
+}
+
+const ClientResourceGrantInner = ({clientId, realm}: {clientId: string; realm?: string}) => {
+    const {embedded, activeTabKey} = useEmbeddedWorkbench()
+    const grantWritable = useWritableFields('UpsertClientResourceGrantDTO')
+    const deleteWritable = useWritableFields('DeleteClientResourceGrantDTO')
+    const batchWritable = useWritableFields('BatchClientResourceGrantDTO')
+    const navigate = useNavigate()
+    const queryClient = useQueryClient()
+    const {has} = useResourcePermission()
     const [upsertOpen, setUpsertOpen] = useState(false)
     const [selectedRs, setSelectedRs] = useState<ResourceServerVO | null>(null)
     const [selectedResourceServerIds, setSelectedResourceServerIds] = useState<string[]>([])
@@ -98,14 +110,7 @@ export const ClientResourceGrantPage = () => {
         return path + realmQuery(realm)
     }
 
-    useEffect(() => {
-        setSelectedResourceServerIds([])
-        setSelectedRs(null)
-        setUpsertOpen(false)
-        form.resetFields()
-    }, [form, realm])
-
-    const encodedClientId = clientId ? encodeURIComponent(clientId) : ''
+    const encodedClientId = encodeURIComponent(clientId)
     const rsQuery = useQuery({
         queryKey: ['tianquan-shoubing', 'resource-servers', 'platform'],
         enabled: Boolean(realm),
@@ -241,10 +246,13 @@ export const ClientResourceGrantPage = () => {
         },
     })
 
-    if (!clientId) {
-        return <Result status="error" title="缺少 clientId 参数"
-                       extra={<Button onClick={() => navigate('/clients' + (realm ? realmQuery(realm) : ''))}>返回客户端列表</Button>}/>
-    }
+    useWorkbenchLeaveGuard(
+        activeTabKey ?? `shoubing:client-grants:${clientId}`,
+        {
+            dirty: upsertOpen,
+            pendingMutation: upsertMutation.isPending || deleteMutation.isPending || batchDeleteMutation.isPending,
+        },
+    )
 
     const openUpsert = (resourceServer: ResourceServerVO) => {
         const existingGrant = grantsByResourceServerId.get(resourceServer.resourceServerId)
@@ -266,83 +274,83 @@ export const ClientResourceGrantPage = () => {
     return (
         <>
             {contextHolder}
-            <Card
-                title={
-                    <Space>
-                        <Button icon={<ArrowLeftOutlined/>} onClick={() => navigate('/clients' + (realm ? realmQuery(realm) : ''))} type="text"/>
-                        <span>Client：<Typography.Text code>{clientId}</Typography.Text> 的 Resource Grant</span>
-                    </Space>
-                }
-                extra={
-                    <Button icon={<ReloadOutlined/>} onClick={() => {
-                        void Promise.all([rsQuery.refetch(), grantQuery.refetch()])
-                    }}>刷新</Button>
-                }
-            >
-                <Typography.Paragraph type="secondary" style={{marginBottom: 16}}>
-                    为当前 Client 向 Resource Server 建立授权委托（Grant）。SERVICE Grant 的 TENANT/PLATFORM 通过 tenantId 是否有值表达。
-                </Typography.Paragraph>
-                {grantReadUnavailable && (
-                    <Alert
-                        type="warning"
-                        showIcon
-                        title="Client 或 Grant 不存在"
-                        description="当前Realm没有这个Client的授权记录；读取错误不会被当作空授权。"
-                        style={{marginBottom: 16}}
-                    />
-                )}
-                {grantReadFailed && (
-                    <Alert
-                        type="error"
-                        showIcon
-                        title="Grant 读取失败"
-                        description={grantQuery.error instanceof Error ? grantQuery.error.message : '请稍后重试'}
-                        style={{marginBottom: 16}}
-                    />
-                )}
-                {grantQuery.isPending && (
-                    <Alert
-                        type="info"
-                        showIcon
-                        title="正在读取当前 Grant"
-                        style={{marginBottom: 16}}
-                    />
-                )}
-                {grantQuery.data && selectedResourceServerIds.length > 0 && (
-                    <Space wrap style={{marginBottom: 16}}>
-                        <Typography.Text type="secondary">已选 {selectedResourceServerIds.length} 个 Resource Server</Typography.Text>
-                        <Popconfirm
-                            title="确认批量删除 Grant？"
-                            description="仅删除已读取且属于同一业务域、环境和授权上下文的 Grant。"
-                            okText="确认批量删除"
-                            cancelText="取消"
-                            disabled={!batchSelectionCompatible}
-                            onConfirm={() => {
-                                if (batchSelectionCompatible) batchDeleteMutation.mutate(selectedGrantRows)
-                            }}
-                        >
-                            <Button
-                                danger
-                                disabled={!canManageGrant || !batchWritable || !batchSelectionCompatible}
-                                loading={batchDeleteMutation.isPending}
-                            >
-                                批量删除 Grant
-                            </Button>
-                        </Popconfirm>
-                        {!batchSelectionCompatible && (
-                            <Typography.Text type="warning">请选择同一业务域、环境和授权上下文且已登记 Grant 的资源。</Typography.Text>
+            <WorkspaceList
+                ariaLabel={`Client ${clientId} 的 Resource Grant`}
+                toolbar={
+                    <Space orientation="vertical" size={8} style={{width: '100%'}}>
+                        <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                            <Space wrap>
+                                <Button icon={<ArrowLeftOutlined/>} onClick={() => navigate('/clients' + (realm ? realmQuery(realm) : ''))} type="text"/>
+                                {!embedded && <span>Client：<Typography.Text code>{clientId}</Typography.Text> 的 Resource Grant</span>}
+                                <Typography.Text type="secondary">
+                                    为当前 Client 向 Resource Server 建立授权委托（Grant）。SERVICE Grant 的 TENANT/PLATFORM 通过 tenantId 是否有值表达。
+                                </Typography.Text>
+                            </Space>
+                            <Button icon={<ReloadOutlined/>} onClick={() => {
+                                void Promise.all([rsQuery.refetch(), grantQuery.refetch()])
+                            }}>刷新</Button>
+                        </Space>
+                        {grantReadUnavailable && (
+                            <Alert
+                                type="warning"
+                                showIcon
+                                title="Client 或 Grant 不存在"
+                                description="当前Realm没有这个Client的授权记录；读取错误不会被当作空授权。"
+                            />
+                        )}
+                        {grantReadFailed && (
+                            <Alert
+                                type="error"
+                                showIcon
+                                title="Grant 读取失败"
+                                description={grantQuery.error instanceof Error ? grantQuery.error.message : '请稍后重试'}
+                            />
+                        )}
+                        {grantQuery.isPending && (
+                            <Alert
+                                type="info"
+                                showIcon
+                                title="正在读取当前 Grant"
+                            />
+                        )}
+                        {grantQuery.data && selectedResourceServerIds.length > 0 && (
+                            <Space wrap>
+                                <Typography.Text type="secondary">已选 {selectedResourceServerIds.length} 个 Resource Server</Typography.Text>
+                                <Popconfirm
+                                    title="确认批量删除 Grant？"
+                                    description="仅删除已读取且属于同一业务域、环境和授权上下文的 Grant。"
+                                    okText="确认批量删除"
+                                    cancelText="取消"
+                                    disabled={!batchSelectionCompatible}
+                                    onConfirm={() => {
+                                        if (batchSelectionCompatible) batchDeleteMutation.mutate(selectedGrantRows)
+                                    }}
+                                >
+                                    <Button
+                                        danger
+                                        disabled={!canManageGrant || !batchWritable || !batchSelectionCompatible}
+                                        loading={batchDeleteMutation.isPending}
+                                    >
+                                        批量删除 Grant
+                                    </Button>
+                                </Popconfirm>
+                                {!batchSelectionCompatible && (
+                                    <Typography.Text type="warning">请选择同一业务域、环境和授权上下文且已登记 Grant 的资源。</Typography.Text>
+                                )}
+                            </Space>
                         )}
                     </Space>
-                )}
-                <PageState
-                    loading={rsQuery.isPending}
-                    error={rsQuery.error}
-                    empty={resourceServers.length === 0}
-                    emptyDescription="暂无 Resource Server，请先创建"
-                    onRetry={() => {
+                }
+                pageState={{
+                    loading: rsQuery.isPending,
+                    error: rsQuery.error,
+                    empty: resourceServers.length === 0,
+                    emptyDescription: '暂无 Resource Server，请先创建',
+                    onRetry: () => {
                         void rsQuery.refetch()
-                    }}
-                >
+                    },
+                }}
+                table={
                     <Table<ResourceServerVO>
                         rowKey="resourceServerId"
                         dataSource={resourceServers}
@@ -414,8 +422,8 @@ export const ClientResourceGrantPage = () => {
                             },
                         ]}
                     />
-                </PageState>
-            </Card>
+                }
+            />
 
             <Modal okButtonProps={{disabled: !grantWritable}}
                 title={`${selectedRs ? `为 ${selectedRs.displayName} 配置 Grant` : ''}`}

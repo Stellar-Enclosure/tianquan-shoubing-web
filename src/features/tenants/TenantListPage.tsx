@@ -2,7 +2,6 @@ import {useWritableFields} from '../../permissions/FieldCatalog'
 import {useResourcePermission} from '../../permissions/useResourcePermission'
 import {
     Button,
-    Card,
     Descriptions,
     Drawer,
     Form,
@@ -19,7 +18,7 @@ import {EditOutlined, PlusOutlined, ReloadOutlined, TeamOutlined} from '@ant-des
 import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {httpClient} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {PageState, WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import type {
     CreateTenantDTO,
     TenantMembershipPageVO,
@@ -215,30 +214,35 @@ export const TenantListPage = () => {
         }
     }
 
+    const {embedded} = useEmbeddedWorkbench()
+
     return (
         <>
             {contextHolder}
-            <Card
-                title="Tianquan-Shoubing 租户目录"
-                extra={
-                    <Space>
-                        <Button icon={<ReloadOutlined/>} onClick={() => {void tenantsQuery.refetch()}}>刷新</Button>
-                        {has('tianquan-shoubing.button.TenantListPage.manage1') && (
-                            <Button type="primary" icon={<PlusOutlined/>} onClick={() => {
-                                createForm.resetFields()
-                                setCreateOpen(true)
-                            }}>创建租户</Button>
-                        )}
+            <WorkspaceList
+                ariaLabel="Tianquan-Shoubing 租户目录"
+                toolbar={
+                    <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                        {!embedded ? <Typography.Text strong>Tianquan-Shoubing 租户目录</Typography.Text> : <span />}
+                        <Space>
+                            <Button icon={<ReloadOutlined/>} onClick={() => {void tenantsQuery.refetch()}}>刷新</Button>
+                            {has('tianquan-shoubing.button.TenantListPage.manage1') && (
+                                <Button type="primary" icon={<PlusOutlined/>} onClick={() => {
+                                    createForm.resetFields()
+                                    setCreateOpen(true)
+                                }}>创建租户</Button>
+                            )}
+                        </Space>
                     </Space>
                 }
-            >
-                <PageState
-                    loading={tenantsQuery.isPending}
-                    error={tenantsQuery.error}
-                    empty={tenantsQuery.data?.content.length === 0}
-                    emptyDescription="暂无租户"
-                    onRetry={() => {void tenantsQuery.refetch()}}
-                >
+                pageState={{
+                    loading: tenantsQuery.isPending,
+                    error: tenantsQuery.error,
+                    empty: tenantsQuery.data?.content.length === 0,
+                    emptyDescription: '暂无租户',
+                    onRetry: () => {void tenantsQuery.refetch()},
+                }}
+                table={
                     <Table<TenantVO>
                         rowKey="tenantId"
                         dataSource={tenantsQuery.data?.content ?? []}
@@ -257,8 +261,8 @@ export const TenantListPage = () => {
                             {title: '更新时间', dataIndex: 'updatedAt'},
                         ]}
                     />
-                </PageState>
-            </Card>
+                }
+            />
 
             <Drawer
                 title={detailTenant ? `租户：${detailTenant.tenantName}` : ''}

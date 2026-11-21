@@ -98,4 +98,13 @@ describe('Identity audit administration', () => {
         expect(await screen.findByText('无权访问')).toBeInTheDocument()
         expect(screen.queryByText('暂无数据')).not.toBeInTheDocument()
     })
+
+    it('renders AuditLogPage inside WorkspaceList query, toolbar, table, and pagination regions', async () => {
+        const {container} = renderPage('/audits')
+        expect(await screen.findByText('LOGIN_SUCCEEDED')).toBeInTheDocument()
+        expect(container.querySelector('[data-region="query"]')).toBeInTheDocument()
+        expect(container.querySelector('[data-region="toolbar"]')).toBeInTheDocument()
+        expect(container.querySelector('[data-region="table"]')).toBeInTheDocument()
+        expect(container.querySelector('[data-region="pagination"]')).toBeInTheDocument()
+    })
 })

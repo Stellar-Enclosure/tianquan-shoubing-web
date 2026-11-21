@@ -1,7 +1,7 @@
-import {Button, Card, message, Popconfirm, Space, Table, Tag, Tooltip, Typography} from 'antd'
+import {Button, message, Popconfirm, Space, Table, Tag, Tooltip, Typography} from 'antd'
 import {ReloadOutlined} from '@ant-design/icons'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {httpClient} from '../../auth/AuthContext'
 import {useResourcePermission} from '../../permissions/useResourcePermission'
 import type {DeviceSessionVO} from '../../api/types'
@@ -9,6 +9,7 @@ import type {DeviceSessionVO} from '../../api/types'
 const formatTime = (value: string) => new Date(value).toLocaleString()
 
 export const DeviceSessionPage = () => {
+    const {embedded} = useEmbeddedWorkbench()
     const {has} = useResourcePermission()
     const queryClient = useQueryClient()
     const [messageApi, contextHolder] = message.useMessage()
@@ -28,16 +29,31 @@ export const DeviceSessionPage = () => {
     })
     return <>
         {contextHolder}
-        <Card title="登录设备" extra={<Space>
-            <Tag>{sessions.data?.length ?? 0} / 5</Tag>
-            <Button icon={<ReloadOutlined/>} onClick={() => {void sessions.refetch()}}>刷新</Button>
-        </Space>}>
-            <Typography.Paragraph type="secondary">
-                当前租户账号最多保留五个登录会话，新会话会踢出最早的会话。浏览器和 App 分别管理，同一会话访问多个资源只占一个名额。
-                所有端共享账号当前激活的一组角色；切换角色会同时影响其他端。
-            </Typography.Paragraph>
-            <PageState loading={sessions.isPending} error={sessions.error} empty={sessions.data?.length === 0}
-                       emptyDescription="暂无登录设备" onRetry={() => {void sessions.refetch()}}>
+        <WorkspaceList
+            ariaLabel="登录设备"
+            toolbar={
+                <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                    <Space wrap>
+                        {!embedded && <Typography.Text strong>登录设备</Typography.Text>}
+                        <Typography.Text type="secondary">
+                            当前租户账号最多保留五个登录会话，新会话会踢出最早的会话。浏览器和 App 分别管理，同一会话访问多个资源只占一个名额。
+                            所有端共享账号当前激活的一组角色；切换角色会同时影响其他端。
+                        </Typography.Text>
+                    </Space>
+                    <Space>
+                        <Tag>{sessions.data?.length ?? 0} / 5</Tag>
+                        <Button icon={<ReloadOutlined/>} onClick={() => {void sessions.refetch()}}>刷新</Button>
+                    </Space>
+                </Space>
+            }
+            pageState={{
+                loading: sessions.isPending,
+                error: sessions.error,
+                empty: sessions.data?.length === 0,
+                emptyDescription: '暂无登录设备',
+                onRetry: () => {void sessions.refetch()},
+            }}
+            table={
                 <Table<DeviceSessionVO> rowKey="sessionId" dataSource={sessions.data ?? []} pagination={false}
                     scroll={{x: 900}} columns={[
                         {title: '客户端', dataIndex: 'clientName'},
@@ -52,7 +68,7 @@ export const DeviceSessionPage = () => {
                                 <Button danger size="small" loading={revoke.isPending && revoke.variables === record.sessionId}>踢出</Button>
                             </Popconfirm>},
                     ]}/>
-            </PageState>
-        </Card>
+            }
+        />
     </>
 }

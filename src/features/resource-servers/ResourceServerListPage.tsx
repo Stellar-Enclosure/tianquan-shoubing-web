@@ -3,7 +3,6 @@ import {useResourcePermission} from '../../permissions/useResourcePermission'
 import {
     Alert,
     Button,
-    Card,
     Descriptions,
     Drawer,
     Form,
@@ -21,7 +20,7 @@ import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {httpClient} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {normalizePage} from '../../api/page'
 import type {
     BatchResourceServerActionDTO,
@@ -72,6 +71,7 @@ const toResourceServerSearchParams = ({page, size, query, status}: IdentityListF
 }
 
 export const ResourceServerListPage = () => {
+  const {embedded} = useEmbeddedWorkbench()
   const createWritable = useWritableFields('CreateResourceServerDTO')
   const statusWritable = useWritableFields('ResourceVersionDTO')
   const batchWritable = useWritableFields('BatchResourceServerActionDTO')
@@ -181,73 +181,79 @@ export const ResourceServerListPage = () => {
     return (
         <>
             {contextHolder}
-            <Card
-                title="Resource Server"
-                extra={
-                    <Space>
-                        <Button icon={<ReloadOutlined/>} onClick={() => {void rsQuery.refetch()}}>刷新</Button>
-                        {has('tianquan-shoubing.button.ResourceServerListPage.create1') && (
-                            <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateOpen(true)}>创建</Button>
-                        )}
+            <WorkspaceList
+                ariaLabel="Resource Server"
+                filters={
+                    <Form<ResourceServerFilterForm>
+                        form={filterForm}
+                        layout="inline"
+                        initialValues={{query: submitted.query, status: submitted.status}}
+                        onFinish={(values) => {
+                            setSearchParams(toResourceServerSearchParams({
+                                page: 0,
+                                size: PAGE_SIZE,
+                                query: values.query,
+                                status: values.status,
+                            }))
+                        }}
+                    >
+                        <Form.Item name="query" label="资源">
+                            <Input allowClear placeholder="ID/展示名/应用"/>
+                        </Form.Item>
+                        <Form.Item name="status" label="状态">
+                            <Select
+                                allowClear
+                                placeholder="全部"
+                                options={Object.keys(STATUS_COLORS).map((status) => ({label: status, value: status}))}
+                                style={{width: 160}}
+                            />
+                        </Form.Item>
+                        <Form.Item>
+                            <Space>
+                                <Button type="primary" htmlType="submit">查询</Button>
+                                <Button onClick={() => {
+                                    filterForm.resetFields()
+                                    setSearchParams(toResourceServerSearchParams({page: 0, size: PAGE_SIZE}))
+                                }}>重置</Button>
+                            </Space>
+                        </Form.Item>
+                    </Form>
+                }
+                toolbar={
+                    <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                        <Space wrap>
+                            {!embedded && <Typography.Text strong>Resource Server</Typography.Text>}
+                            {has('tianquan-shoubing.button.ResourceServerListPage.status1') && batchWritable && selectedRows.length > 0 && (
+                                <Space>
+                                    <Typography.Text>已选 {selectedRows.length} 个</Typography.Text>
+                                    <Button
+                                        loading={batchMutation.isPending}
+                                        onClick={() => batchMutation.mutate({action: 'ENABLE', rows: selectedRows})}
+                                    >批量启用</Button>
+                                    <Button
+                                        danger
+                                        loading={batchMutation.isPending}
+                                        onClick={() => batchMutation.mutate({action: 'DISABLE', rows: selectedRows})}
+                                    >批量禁用</Button>
+                                </Space>
+                            )}
+                        </Space>
+                        <Space>
+                            <Button icon={<ReloadOutlined/>} onClick={() => {void rsQuery.refetch()}}>刷新</Button>
+                            {has('tianquan-shoubing.button.ResourceServerListPage.create1') && (
+                                <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateOpen(true)}>创建</Button>
+                            )}
+                        </Space>
                     </Space>
                 }
-            >
-                <Form<ResourceServerFilterForm>
-                    form={filterForm}
-                    layout="inline"
-                    initialValues={{query: submitted.query, status: submitted.status}}
-                    onFinish={(values) => {
-                        setSearchParams(toResourceServerSearchParams({
-                            page: 0,
-                            size: PAGE_SIZE,
-                            query: values.query,
-                            status: values.status,
-                        }))
-                    }}
-                    style={{marginBottom: 16}}
-                >
-                    <Form.Item name="query" label="资源">
-                        <Input allowClear placeholder="ID/展示名/应用"/>
-                    </Form.Item>
-                    <Form.Item name="status" label="状态">
-                        <Select
-                            allowClear
-                            placeholder="全部"
-                            options={Object.keys(STATUS_COLORS).map((status) => ({label: status, value: status}))}
-                            style={{width: 160}}
-                        />
-                    </Form.Item>
-                    <Form.Item>
-                        <Space>
-                            <Button type="primary" htmlType="submit">查询</Button>
-                            <Button onClick={() => {
-                                filterForm.resetFields()
-                                setSearchParams(toResourceServerSearchParams({page: 0, size: PAGE_SIZE}))
-                            }}>重置</Button>
-                        </Space>
-                    </Form.Item>
-                </Form>
-                {has('tianquan-shoubing.button.ResourceServerListPage.status1') && batchWritable && selectedRows.length > 0 && (
-                    <Space style={{marginBottom: 16}}>
-                        <Typography.Text>已选 {selectedRows.length} 个</Typography.Text>
-                        <Button
-                            loading={batchMutation.isPending}
-                            onClick={() => batchMutation.mutate({action: 'ENABLE', rows: selectedRows})}
-                        >批量启用</Button>
-                        <Button
-                            danger
-                            loading={batchMutation.isPending}
-                            onClick={() => batchMutation.mutate({action: 'DISABLE', rows: selectedRows})}
-                        >批量禁用</Button>
-                    </Space>
-                )}
-                <PageState
-                    loading={rsQuery.isPending}
-                    error={rsQuery.error}
-                    empty={rsQuery.data?.content.length === 0}
-                    emptyDescription="暂无 Resource Server"
-                    onRetry={() => {void rsQuery.refetch()}}
-                >
+                pageState={{
+                    loading: rsQuery.isPending,
+                    error: rsQuery.error,
+                    empty: rsQuery.data?.content.length === 0,
+                    emptyDescription: '暂无 Resource Server',
+                    onRetry: () => {void rsQuery.refetch()},
+                }}
+                table={
                     <Table<ResourceServerVO>
                         rowKey="resourceServerId"
                         dataSource={rsQuery.data?.content ?? []}
@@ -255,15 +261,7 @@ export const ResourceServerListPage = () => {
                             selectedRowKeys: selectedRows.map((row) => row.resourceServerId),
                             onChange: (_keys, rows) => setSelectedRows(rows),
                         }}
-                        pagination={{
-                            current: (rsQuery.data?.page ?? submitted.page) + 1,
-                            pageSize: rsQuery.data?.size || submitted.size,
-                            total: rsQuery.data?.totalElements ?? 0,
-                            showTotal: (total) => `共 ${total} 条`,
-                            onChange: (page, size) => {
-                                setSearchParams(toResourceServerSearchParams({...submitted, page: page - 1, size}))
-                            },
-                        }}
+                        pagination={false}
                         onRow={(row) => ({onClick: () => setDetailRs(row), style: {cursor: 'pointer'}})}
                         columns={[
                             {title: 'ID', dataIndex: 'resourceServerId', ellipsis: true},
@@ -289,8 +287,19 @@ export const ResourceServerListPage = () => {
                             },
                         ]}
                     />
-                </PageState>
-            </Card>
+                }
+                pagination={{
+                    mode: 'page',
+                    current: (rsQuery.data?.page ?? submitted.page) + 1,
+                    pageSize: rsQuery.data?.size || submitted.size,
+                    total: rsQuery.data?.totalElements ?? 0,
+                    showSizeChanger: false,
+                    onChange: (page, size) => {
+                        setSearchParams(toResourceServerSearchParams({...submitted, page: page - 1, size}))
+                    },
+                }}
+                footer={`共 ${rsQuery.data?.totalElements ?? 0} 条`}
+            />
 
             <Drawer
                 title={detailRs ? `Resource Server：${detailRs.displayName}` : ''}

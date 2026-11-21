@@ -1,12 +1,12 @@
 import {useWritableFields} from '../../permissions/FieldCatalog'
 import {useResourcePermission} from '../../permissions/useResourcePermission'
-import {Button, Card, Form, Input, message, Modal, Select, Space, Table, Tag, Typography} from 'antd'
+import {Button, Form, Input, message, Modal, Select, Space, Table, Tag, Typography} from 'antd'
 import {EditOutlined, LockOutlined, PlusOutlined, ReloadOutlined, StopOutlined} from '@ant-design/icons'
 import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {httpClient} from '../../auth/AuthContext'
-import {PageState} from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {WorkspaceList, useEmbeddedWorkbench} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {normalizePage} from '../../api/page'
 import type {
   CreateIdentityUserDTO,
@@ -158,22 +158,14 @@ export const UserListPage = () => {
         editForm.setFieldsValue({displayName: user.displayName, status: user.status})
     }
 
+  const {embedded} = useEmbeddedWorkbench()
+
   return (
     <>
       {contextHolder}
-      <Card
-        title="全局身份用户"
-        extra={
-            <Space>
-                <Button icon={<ReloadOutlined/>} onClick={() => {
-                    void usersQuery.refetch()
-                }}>刷新</Button>
-                {has('tianquan-shoubing.button.UserListPage.create1') && (
-                    <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateOpen(true)}>创建用户</Button>
-                )}
-            </Space>
-        }
-      >
+      <WorkspaceList
+        ariaLabel="全局身份用户"
+        filters={
           <Form<UserFilterForm>
               form={filterForm}
               layout="inline"
@@ -186,7 +178,6 @@ export const UserListPage = () => {
                       status: values.status,
                   }))
               }}
-              style={{marginBottom: 16}}
           >
               <Form.Item name="query" label="用户">
                   <Input allowClear placeholder="用户名/显示名"/>
@@ -209,27 +200,34 @@ export const UserListPage = () => {
                   </Space>
               </Form.Item>
           </Form>
-          <PageState
-              loading={usersQuery.isPending}
-              error={usersQuery.error}
-              empty={usersQuery.data?.content.length === 0}
-              emptyDescription="暂无用户"
-              onRetry={() => {
-                  void usersQuery.refetch()
-              }}
-          >
-              <Table<IdentityUserVO>
+        }
+        toolbar={
+            <Space style={{width: '100%', justifyContent: 'space-between'}} wrap>
+                {!embedded ? <Typography.Text strong>全局身份用户</Typography.Text> : <span />}
+                <Space>
+                    <Button icon={<ReloadOutlined/>} onClick={() => {
+                        void usersQuery.refetch()
+                    }}>刷新</Button>
+                    {has('tianquan-shoubing.button.UserListPage.create1') && (
+                        <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateOpen(true)}>创建用户</Button>
+                    )}
+                </Space>
+            </Space>
+        }
+        pageState={{
+            loading: usersQuery.isPending,
+            error: usersQuery.error,
+            empty: usersQuery.data?.content.length === 0,
+            emptyDescription: '暂无用户',
+            onRetry: () => {
+                void usersQuery.refetch()
+            },
+        }}
+        table={
+          <Table<IdentityUserVO>
             rowKey="subject"
             dataSource={usersQuery.data?.content ?? []}
-            pagination={{
-                current: (usersQuery.data?.page ?? submitted.page) + 1,
-                pageSize: usersQuery.data?.size || submitted.size,
-                total: usersQuery.data?.totalElements ?? 0,
-                showTotal: (total) => `共 ${total} 条`,
-                onChange: (page, size) => {
-                    setSearchParams(toUserSearchParams({...submitted, page: page - 1, size}))
-                },
-            }}
+            pagination={false}
             columns={[
               { title: '用户名', dataIndex: 'username' },
               { title: '显示名', dataIndex: 'displayName' },
@@ -259,8 +257,19 @@ export const UserListPage = () => {
               },
             ]}
           />
-        </PageState>
-      </Card>
+        }
+        pagination={{
+            mode: 'page',
+            current: (usersQuery.data?.page ?? submitted.page) + 1,
+            pageSize: usersQuery.data?.size || submitted.size,
+            total: usersQuery.data?.totalElements ?? 0,
+            showSizeChanger: false,
+            onChange: (page, size) => {
+                setSearchParams(toUserSearchParams({...submitted, page: page - 1, size}))
+            },
+        }}
+        footer={`共 ${usersQuery.data?.totalElements ?? 0} 条`}
+      />
 
         {/* Create Modal */}
       <Modal okButtonProps={{disabled: !createWritable}}
