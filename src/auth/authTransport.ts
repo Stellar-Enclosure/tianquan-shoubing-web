@@ -1,3 +1,4 @@
+import {runtimeOAuthConfig} from '../runtimeConfig'
 import {ApiError, AuthRequestContext, createHttpClient, createPublicOAuthClient, PublicOAuthError, relayPublicOAuthPopupCode,
   type PublicOAuthClientOptions, type PublicOAuthRegistration, type ResourceRequestAuthority} from '@stellar-enclosure/stellar-enclosure-web-shared'
 
@@ -135,7 +136,7 @@ export function createShoubingAuth(text: string | undefined, base: string,
   }
 }
 
-export const gatewayAuth = createShoubingAuth(import.meta.env.VITE_TIANQUAN_SHOUBING_OAUTH_CONFIG, import.meta.env.BASE_URL, window, {
+export const gatewayAuth = createShoubingAuth(runtimeOAuthConfig(import.meta.env.VITE_TIANQUAN_SHOUBING_OAUTH_CONFIG), import.meta.env.BASE_URL, window, {
   fetch: (...args) => globalThis.fetch(...args),
   replaceLocation: url => window.history.replaceState(window.history.state, '', url),
 })
