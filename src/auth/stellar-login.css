@@ -1,0 +1,522 @@
+.stellar-login-document {
+  margin: 0;
+  color-scheme: dark;
+  background: #070918;
+  color: #f1efff;
+}
+
+.stellar-login, #stellar-login-fallback {
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #f1efff;
+}
+
+#stellar-login-fallback {
+  width: min(100% - 2rem, 28rem);
+  margin: 12vh auto;
+  padding: 2rem;
+  border: 1px solid #3e405e;
+  border-radius: 1rem;
+  background: #10142b;
+}
+
+#stellar-login-fallback form, #stellar-login-fallback label {
+  display: grid;
+  gap: .65rem;
+}
+
+#stellar-login-fallback :is(input:not([type="hidden"]), button) {
+  border: 1px solid #55577b;
+  border-radius: .5rem;
+  padding: .65rem;
+  font: inherit;
+}
+
+.stellar-login {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: clamp(1rem, 5vw, 4rem);
+  background:
+    radial-gradient(ellipse at 48% 88%, #221442 0, transparent 61%),
+    radial-gradient(ellipse at 85% 6%, #101f3b 0, transparent 48%),
+    #070918;
+}
+
+.stellar-login *, .stellar-login *::before, .stellar-login *::after {
+  box-sizing: border-box;
+}
+
+.stellar-aurora, .stellar-starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.stellar-aurora i {
+  position: absolute;
+  width: 86vw;
+  height: 26vw;
+  min-height: 11rem;
+  border-radius: 45%;
+  filter: blur(64px);
+  opacity: .52;
+  animation: stellar-aurora-drift 16s ease-in-out infinite alternate;
+}
+
+.stellar-aurora i:nth-child(1) {
+  top: 4%;
+  left: -21%;
+  background: linear-gradient(102deg, transparent 3%, #41368d 30%, #8553d2 55%, #134a72 78%, transparent);
+  rotate: -26deg;
+}
+
+.stellar-aurora i:nth-child(2) {
+  right: -27%;
+  bottom: 2%;
+  background: linear-gradient(105deg, transparent, #7542ba 35%, #125d7c 66%, transparent);
+  rotate: -21deg;
+  animation-delay: -7s;
+}
+
+.stellar-aurora i:nth-child(3) {
+  top: 1%;
+  right: -34%;
+  width: 60vw;
+  height: 15vw;
+  background: linear-gradient(105deg, transparent, #214782 42%, #296b7c 68%, transparent);
+  opacity: .35;
+  rotate: 24deg;
+  animation-delay: -12s;
+}
+
+.stellar-spotlight-card {
+  --spot-x: 50%;
+  --spot-y: 0%;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  width: min(100%, 66rem);
+  border: 1px solid #9695dd52;
+  border-radius: 1.75rem;
+  background: linear-gradient(120deg, #141731f0, #0c1023f5);
+  box-shadow: 0 32px 100px #020314b5, inset 0 1px #d7d6ff12;
+  backdrop-filter: blur(24px);
+}
+
+.stellar-spotlight-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(26rem circle at var(--spot-x) var(--spot-y), #7875fb29, transparent 75%);
+  pointer-events: none;
+  opacity: .65;
+  transition: opacity .3s ease;
+}
+
+.stellar-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.stellar-border-beam {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--stellar-beam-angle), transparent 65%, #6745c843 77%, #a9a7ffad 85%, #7ceff6a6 88%, transparent 94%);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: stellar-beam 11s linear infinite;
+}
+
+@property --stellar-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.stellar-login-brand {
+  min-width: 0;
+  padding: clamp(1.6rem, 4vw, 3rem);
+  border-inline-end: 1px solid #adb5ff2b;
+}
+
+.stellar-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+}
+
+.stellar-mark {
+  flex: 0 0 auto;
+  width: 2.8rem;
+  color: #c2c1ff;
+  filter: drop-shadow(0 0 9px #9a80ff88);
+}
+
+.stellar-brand-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .65rem;
+  font-weight: 680;
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  letter-spacing: -.04em;
+  animation: stellar-blur-in .8s ease-out both;
+}
+
+.stellar-brand-name span {
+  color: #b8b8d9;
+  font-weight: 500;
+  font-size: .91rem;
+  letter-spacing: .025em;
+}
+
+.stellar-atlas {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 27rem);
+  margin: .5rem auto .2rem;
+  isolation: isolate;
+}
+
+.stellar-atlas svg {
+  display: block;
+  width: 100%;
+}
+
+.stellar-atlas-grid {
+  position: absolute;
+  z-index: -2;
+  inset: 2% -3%;
+  background:
+    linear-gradient(#a4aeff18 1px, transparent 1px) center / 24px 24px,
+    linear-gradient(90deg, #a4aeff18 1px, transparent 1px) center / 24px 24px;
+  mask-image: radial-gradient(ellipse, #000, transparent 67%);
+}
+
+.stellar-planet {
+  position: absolute;
+  z-index: -1;
+  width: 35%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 25%, #cfccff 0, #8885d7 5%, #49458f 27%, #1c1c4f 48%, #10162d 74%);
+  box-shadow: 0 0 3.5rem #7b58db60, inset -8px -7px 22px #23537b68;
+  animation: stellar-planet-glow 5s ease-in-out infinite alternate;
+}
+
+.stellar-orbit-guide {
+  stroke: #898cba40;
+  stroke-width: .8;
+}
+
+.stellar-orbit-ring {
+  stroke: #a3a3ff84;
+  stroke-width: .9;
+}
+
+.stellar-orbit-light {
+  fill: #c6f7ff;
+  filter: drop-shadow(0 0 5px #b0b7ff);
+}
+
+.stellar-orbit-light path {
+  fill: #f1eaff;
+  filter: drop-shadow(0 0 10px #a098ff);
+}
+
+.stellar-identity-name {
+  margin: 0;
+  width: fit-content;
+  color: #e2d9ff;
+  font-size: clamp(1.25rem, 2.6vw, 1.85rem);
+  line-height: 1.32;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  animation: stellar-blur-in .9s .12s ease-out both;
+}
+
+@supports (background-clip: text) {
+  .stellar-identity-name {
+    background: linear-gradient(105deg, #e3dcff 36%, #aff9ff 47%, #fff 50%, #cabdff 55%, #e3dcff 68%) 100% / 240% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: stellar-blur-in .9s .12s ease-out both, stellar-shine 7s 1s ease-in-out infinite;
+  }
+}
+
+.stellar-security {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .48rem;
+  list-style: none;
+  margin: .95rem 0 0;
+  padding: 0;
+}
+
+.stellar-security li {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .28rem .55rem;
+  border: 1px solid #8b92cf36;
+  border-radius: .35rem;
+  background: #9a9bed10;
+  color: #c2c7e6;
+  font-size: .73rem;
+}
+
+.stellar-security .anticon {
+  color: #aeb2ff;
+}
+
+.stellar-login-content {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  padding: clamp(4.2rem, 6vw, 5.4rem) clamp(1.6rem, 4vw, 3.3rem) clamp(2rem, 4vw, 3.5rem);
+}
+
+.stellar-language {
+  position: absolute;
+  top: 1.3rem;
+  right: clamp(1.6rem, 4vw, 3.3rem);
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.2rem;
+  padding: .24rem .65rem;
+  border: 1px solid #949bcd55;
+  border-radius: .55rem;
+  background: #9e9ae715;
+  color: #dfdfff;
+  cursor: pointer;
+  font: inherit;
+  font-size: .76rem;
+}
+
+.stellar-language:hover {
+  border-color: #a5a8f3;
+  background: #9e9ae730;
+}
+
+.stellar-login :is(button, a, [role="button"]):focus-visible {
+  outline: 2px solid #b0c5ff;
+  outline-offset: 3px;
+}
+
+.stellar-login-pane h1 {
+  margin: 0 0 .5rem;
+  color: #f5f2ff;
+  font-size: clamp(1.75rem, 3.45vw, 2.55rem);
+  font-weight: 660;
+  letter-spacing: -.043em;
+  line-height: 1.17;
+}
+
+.stellar-tenant {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .52rem;
+  margin: 0 0 .85rem;
+  color: #b3b8da;
+  font-size: .73rem;
+}
+
+.stellar-tenant span {
+  color: #dbd8ff;
+  font-family: ui-monospace, monospace;
+  font-size: .72rem;
+  overflow-wrap: anywhere;
+}
+
+.stellar-login-description {
+  margin: 0 0 1.45rem;
+  color: #b6b9d4;
+  font-size: .89rem;
+  line-height: 1.6;
+}
+
+.stellar-login-pane .ant-alert {
+  margin-bottom: 1rem;
+}
+
+.stellar-login-field {
+  display: grid;
+  gap: .42rem;
+  margin-bottom: 1.05rem;
+}
+
+.stellar-login-field label {
+  color: #e3e2f7;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.stellar-login-field .ant-input-prefix {
+  margin-inline-end: .6rem;
+  color: #a5abdf;
+}
+
+.stellar-click-spark {
+  position: relative;
+  margin-top: 1.45rem;
+}
+
+.stellar-login .stellar-submit {
+  position: relative;
+  overflow: hidden;
+  border-color: #b1aaff;
+  background: linear-gradient(105deg, #7661df, #5b65cc);
+  box-shadow: 0 7px 28px #6d5de444, inset 0 1px #fff3;
+  color: #fff;
+  font-weight: 650;
+}
+
+.stellar-login .stellar-submit:not(:disabled):hover {
+  border-color: #cdcbff;
+  background: linear-gradient(105deg, #8269ef, #686cda);
+  color: #fff;
+}
+
+.stellar-submit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, #fff4 50%, transparent 65%);
+  transform: translateX(-100%);
+  transition: transform .55s ease;
+}
+
+.stellar-submit:hover::after {
+  transform: translateX(100%);
+}
+
+.stellar-spark-rays {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.stellar-spark-rays i {
+  position: absolute;
+  width: .2rem;
+  height: .65rem;
+}
+
+.stellar-spark-rays i::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ddf8ff;
+  box-shadow: 0 0 8px #b5b1ff;
+  animation: stellar-spark .48s ease-out both;
+}
+
+.stellar-login-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem;
+  margin-top: .6rem;
+}
+
+@keyframes stellar-aurora-drift {
+  to { transform: translate(9vw, 2vw) scale(1.16); }
+}
+
+@keyframes stellar-beam {
+  to { --stellar-beam-angle: 360deg; }
+}
+
+@keyframes stellar-planet-glow {
+  to { box-shadow: 0 0 4.6rem #877cff88, inset -8px -7px 22px #346a867a; }
+}
+
+@keyframes stellar-blur-in {
+  from { opacity: 0; filter: blur(8px); transform: translateY(.35rem); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+
+@keyframes stellar-shine {
+  35%, 100% { background-position: 0; }
+}
+
+@keyframes stellar-spark {
+  from { opacity: .95; transform: translateY(-12px) scale(.8); }
+  to { opacity: 0; transform: translateY(-60px) scale(.25); }
+}
+
+@media (max-width: 720px) {
+  .stellar-login {
+    padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+
+  .stellar-spotlight-card {
+    max-width: 29rem;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 1.25rem;
+  }
+
+  .stellar-login-brand {
+    position: relative;
+    padding: 1.6rem 1.35rem 1.25rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid #adb5ff2b;
+    overflow: hidden;
+  }
+
+  .stellar-mark { width: 2.2rem; }
+
+  .stellar-atlas {
+    position: absolute;
+    width: 14.5rem;
+    right: -5rem;
+    top: -2.5rem;
+    opacity: .45;
+    z-index: -1;
+  }
+
+  .stellar-identity-name {
+    margin-top: .8rem;
+    font-size: 1.12rem;
+  }
+
+  .stellar-security { margin-top: .6rem; }
+
+  .stellar-login-content { padding: 3.5rem 1.35rem 1.55rem; }
+
+  .stellar-language { top: .75rem; right: 1.35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stellar-login *, .stellar-login *::before, .stellar-login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .stellar-spotlight-card::before, .stellar-spark-rays { display: none; }
+}
