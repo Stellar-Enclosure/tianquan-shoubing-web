@@ -1,7 +1,7 @@
 import {definePermissionReferences} from '@stellar-enclosure/stellar-enclosure-web-shared/permissions'
 
 export const permissions = definePermissionReferences([
-  "system:platform:admin",
+  "tianquan-shoubing:platform:admin",
   "tianquan-shoubing:identity:self:read",
   "tianquan-shoubing:identity:self:session-revoke",
   "tianquan-shoubing:audit:read",

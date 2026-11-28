@@ -35,7 +35,7 @@ export const resources = defineResources([
     "requirement": {
       "mode": "ALL",
       "codes": [
-        "system:platform:admin"
+        "tianquan-shoubing:platform:admin"
       ]
     },
     "i18n": {
@@ -395,7 +395,7 @@ export const resources = defineResources([
     "requirement": {
       "mode": "ALL",
       "codes": [
-        "system:platform:admin"
+        "tianquan-shoubing:platform:admin"
       ]
     },
     "i18n": {
@@ -467,7 +467,7 @@ export const resources = defineResources([
     "requirement": {
       "mode": "ALL",
       "codes": [
-        "system:platform:admin"
+        "tianquan-shoubing:platform:admin"
       ]
     },
     "i18n": {

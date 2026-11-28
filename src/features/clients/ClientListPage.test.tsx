@@ -58,7 +58,7 @@ beforeEach(() => {
         'tianquan-shoubing:oauth-client:create',
         'tianquan-shoubing:oauth-client:update',
         'tianquan-shoubing:resource-server:grant',
-        'system:platform:admin',
+        'tianquan-shoubing:platform:admin',
     ]
     state.request.mockReset().mockImplementation((path: string, options?: RequestInit) => {
         if (path.startsWith('/api/v1/tianquan-shoubing/clients?') && !options) {

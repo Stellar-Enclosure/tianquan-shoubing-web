@@ -44,7 +44,7 @@ beforeEach(() => {
         'tianquan-shoubing:signing-key:read',
         'tianquan-shoubing:signing-key:activate',
         'tianquan-shoubing:signing-key:publish',
-        'system:platform:admin',
+        'tianquan-shoubing:platform:admin',
     ]
     state.request.mockReset().mockImplementation((path: string, options?: RequestInit) => {
         if (path === '/api/v1/tianquan-shoubing/signing-keys?realm=tenant%3A1001' && !options) {
