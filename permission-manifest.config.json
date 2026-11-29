@@ -15,6 +15,10 @@
   "expectedModules": [
     "console"
   ],
+  "backendReferences": {
+    "producerId": "tianquan-shoubing-java",
+    "manifestDigest": "054db2e41f4940e72dddfb5b1957eea6a3f1eec62df62a7d7daeb7377bac09c9"
+  },
   "modules": {
     "console": {
       "entryPoints": [

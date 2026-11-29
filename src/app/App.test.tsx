@@ -1,4 +1,8 @@
-vi.mock('../permissions/FieldCatalog', () => ({FieldCatalogProvider: ({children}: {children: ReactNode}) => children, useWritableFields: () => true}))
+vi.mock('../permissions/FieldCatalog', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../permissions/FieldCatalog')>(),
+  FieldCatalogProvider: ({children}: {children: ReactNode}) => children,
+  useWritableFields: () => true,
+}))
 import {type WorkbenchHost, type WorkbenchPort} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import {authorizationFixture} from '../test/permissionFixtures'
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'

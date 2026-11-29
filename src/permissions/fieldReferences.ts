@@ -1,5 +1,12 @@
 import {defineResourceReferences} from '@stellar-enclosure/stellar-enclosure-web-shared/permissions'
 
+export const identityUserProfileFields = {
+  mobile: 'tianquan-shoubing.field.IdentityUserVO.mobile',
+  email: 'tianquan-shoubing.field.IdentityUserVO.email',
+  avatarUrl: 'tianquan-shoubing.field.IdentityUserVO.avatarUrl',
+  gender: 'tianquan-shoubing.field.IdentityUserVO.gender',
+} as const
+
 export const fieldReferences = defineResourceReferences([
   {
     "key": "tianquan-shoubing.field.CreateIdentityUserDTO.username",
@@ -7,6 +14,22 @@ export const fieldReferences = defineResourceReferences([
   },
   {
     "key": "tianquan-shoubing.field.CreateIdentityUserDTO.displayName",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.CreateIdentityUserDTO.mobile",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.CreateIdentityUserDTO.email",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.CreateIdentityUserDTO.avatarUrl",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.CreateIdentityUserDTO.gender",
     "usage": "FORM_FIELD"
   },
   {
@@ -20,6 +43,38 @@ export const fieldReferences = defineResourceReferences([
   {
     "key": "tianquan-shoubing.field.UpdateIdentityUserDTO.expectedVersion",
     "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.UpdateIdentityUserDTO.mobile",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.UpdateIdentityUserDTO.email",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.UpdateIdentityUserDTO.avatarUrl",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": "tianquan-shoubing.field.UpdateIdentityUserDTO.gender",
+    "usage": "FORM_FIELD"
+  },
+  {
+    "key": identityUserProfileFields.mobile,
+    "usage": "TABLE_FIELD"
+  },
+  {
+    "key": identityUserProfileFields.email,
+    "usage": "TABLE_FIELD"
+  },
+  {
+    "key": identityUserProfileFields.avatarUrl,
+    "usage": "TABLE_FIELD"
+  },
+  {
+    "key": identityUserProfileFields.gender,
+    "usage": "TABLE_FIELD"
   },
   {
     "key": "tianquan-shoubing.field.CreateOAuthClientDTO.appId",
@@ -278,12 +333,20 @@ export const fieldReferences = defineResourceReferences([
 export const inputFields = {
   "CreateIdentityUserDTO": [
     "tianquan-shoubing.field.CreateIdentityUserDTO.username",
-    "tianquan-shoubing.field.CreateIdentityUserDTO.displayName"
+    "tianquan-shoubing.field.CreateIdentityUserDTO.displayName",
+    "tianquan-shoubing.field.CreateIdentityUserDTO.mobile",
+    "tianquan-shoubing.field.CreateIdentityUserDTO.email",
+    "tianquan-shoubing.field.CreateIdentityUserDTO.avatarUrl",
+    "tianquan-shoubing.field.CreateIdentityUserDTO.gender"
   ],
   "UpdateIdentityUserDTO": [
     "tianquan-shoubing.field.UpdateIdentityUserDTO.displayName",
     "tianquan-shoubing.field.UpdateIdentityUserDTO.status",
-    "tianquan-shoubing.field.UpdateIdentityUserDTO.expectedVersion"
+    "tianquan-shoubing.field.UpdateIdentityUserDTO.expectedVersion",
+    "tianquan-shoubing.field.UpdateIdentityUserDTO.mobile",
+    "tianquan-shoubing.field.UpdateIdentityUserDTO.email",
+    "tianquan-shoubing.field.UpdateIdentityUserDTO.avatarUrl",
+    "tianquan-shoubing.field.UpdateIdentityUserDTO.gender"
   ],
   "CreateOAuthClientDTO": [
     "tianquan-shoubing.field.CreateOAuthClientDTO.appId",

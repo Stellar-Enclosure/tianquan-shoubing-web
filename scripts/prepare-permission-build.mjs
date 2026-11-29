@@ -4,8 +4,9 @@ import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 
 export async function preparePermissionBuild() {
-  if (process.env.PAC_SDK_DIR && process.env.PAC_TOOLCHAIN_LOCK && process.env.PAC_CONTRACT_ARTIFACT) return
   const root = process.cwd()
+  process.env.PAC_BACKEND_MANIFEST ??= resolve(root, 'permissions/backend-manifest-v1.json')
+  if (process.env.PAC_SDK_DIR && process.env.PAC_TOOLCHAIN_LOCK && process.env.PAC_CONTRACT_ARTIFACT) return
   process.env.PAC_TOOLCHAIN_LOCK ??= resolve(root, 'permission-toolchain.lock.json')
   const lock = JSON.parse(await readFile(process.env.PAC_TOOLCHAIN_LOCK, 'utf8'))
   if (lock.mode !== 'PINNED_COMMIT' || !/^[a-f0-9]{40}$/.test(lock.sdk?.commit ?? '')) {

@@ -9,7 +9,16 @@ export interface IdentityProfileView {
 }
 
 // ─── Identity Users ──────────────────────────────────────────────
-export interface IdentityUserVO {
+export type IdentityProfileGender = 'MALE' | 'FEMALE' | 'UNDISCLOSED'
+
+interface IdentityProfileFields {
+  mobile?: string | null
+  email?: string | null
+  avatarUrl?: string | null
+  gender?: IdentityProfileGender | null
+}
+
+export interface IdentityUserVO extends Readonly<IdentityProfileFields> {
   readonly subject: string
   readonly username: string
   readonly displayName: string
@@ -22,7 +31,7 @@ export interface IdentityUserVO {
 
 export type IdentityUserPageVO = IdentityPage<IdentityUserVO>
 
-export interface CreatedIdentityUserVO extends IdentityUserVO {
+export interface CreatedIdentityUserVO extends Pick<IdentityUserVO, 'subject' | 'username' | 'displayName' | 'status'> {
     readonly oneTimePassword: string
 }
 
@@ -32,15 +41,17 @@ export interface ResetPasswordVO {
     readonly mustChangePassword: boolean
 }
 
-export interface CreateIdentityUserDTO {
+export interface CreateIdentityUserDTO extends IdentityProfileFields {
     username: string
     displayName: string
 }
 
-export interface UpdateIdentityUserDTO {
+export interface UpdateIdentityUserDTO extends Omit<IdentityProfileFields, 'gender'> {
     displayName: string
     status: string
     expectedVersion: number
+    /** Global profile fields retain their values when omitted or null and clear on an empty string. */
+    gender?: IdentityProfileGender | '' | null
 }
 
 // ─── Tianquan-Shoubing Tenants and Memberships ─────────────────────────────────

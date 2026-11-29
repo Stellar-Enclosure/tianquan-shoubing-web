@@ -34,7 +34,8 @@ vi.mock('../auth/AuthContext', () => ({
   httpClient: { request: mockState.request },
 }))
 
-vi.mock('../permissions/FieldCatalog', () => ({
+vi.mock('../permissions/FieldCatalog', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../permissions/FieldCatalog')>(),
   FieldCatalogProvider: ({ children }: { children: ReactNode }) => children,
   useWritableFields: () => true,
 }))
