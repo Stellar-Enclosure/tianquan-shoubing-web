@@ -34,9 +34,12 @@ export const LoginRoute = () => {
 export const ConsoleGuard = ({ embedded }: { readonly embedded: boolean }) => {
   const auth = useAuth()
   const {pathname} = useLocation()
-  if (auth.loading) return <Spin fullscreen description="校验统一登录态" />
-  if (!auth.bootstrap) return embedded ? <CentralLoginPage /> : <Navigate to="/login" state={{from: pathname}} replace />
-  return <AdminLayout embedded={embedded}><Outlet /></AdminLayout>
+  if (!auth.loading && !auth.bootstrap) return embedded ? <CentralLoginPage /> : <Navigate to="/login" state={{from: pathname}} replace />
+  return <AdminLayout embedded={embedded}>
+    {auth.loading
+      ? <div role="status" aria-live="polite" style={{padding: 24}}><Spin description="校验统一登录态" /></div>
+      : <Suspense fallback={<PageFallback />}><Outlet /></Suspense>}
+  </AdminLayout>
 }
 
 export function OAuthCallback({popup = false}: {readonly popup?: boolean}) {

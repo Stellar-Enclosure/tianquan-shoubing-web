@@ -12,6 +12,7 @@ import {App} from './App'
 
 const admin = vi.hoisted(() => ({
   request: vi.fn(),
+  loading: false,
   permissions: [
     'tianquan-shoubing:identity-user:read',
     'tianquan-shoubing:oauth-client:read',
@@ -31,13 +32,14 @@ const admin = vi.hoisted(() => ({
 vi.mock('../auth/AuthContext', () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => children,
   useAuth: () => ({
-    loading: false,
-    bootstrap: authorizationFixture(admin.permissions, {tenantId: '1001', subject: 'alice-sub'}),
+    loading: admin.loading,
+    bootstrap: admin.loading ? undefined : authorizationFixture(admin.permissions, {tenantId: '1001', subject: 'alice-sub'}),
   }),
   httpClient: { request: admin.request },
 }))
 
 beforeEach(() => {
+  admin.loading = false
   admin.permissions = [
     'tianquan-shoubing:identity-user:read', 'tianquan-shoubing:oauth-client:read', 'tianquan-shoubing:oauth-client:create',
     'tianquan-shoubing:oauth-client:update', 'tianquan-shoubing:tenant:read', 'tianquan-shoubing:tenant:manage',
@@ -181,6 +183,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Tianquan-Shoubing Admin application providers', () => {
+  it('shows the fixed shell while keeping navigation and data behind authorization', async () => {
+    admin.loading = true
+    window.history.replaceState({}, '', '/users')
+    render(<App />)
+
+    expect(await screen.findByText('统一身份平台')).toBeInTheDocument()
+    expect(screen.getByText('校验统一登录态')).toBeInTheDocument()
+    expect(screen.queryByText('身份目录')).not.toBeInTheDocument()
+    expect(admin.request).not.toHaveBeenCalled()
+  })
+
   it('renders the Tianquan-Shoubing domain navigation when embedded', async () => {
     const originalMatchMedia = window.matchMedia
     Object.defineProperty(window, 'matchMedia', {

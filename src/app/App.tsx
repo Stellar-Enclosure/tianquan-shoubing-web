@@ -40,7 +40,7 @@ const basePath = configuredBase === '/' ? '/' : configuredBase.replace(/\/?$/, '
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { refetchOnWindowFocus: false, retry: false, staleTime: 10_000 },
+    queries: { refetchOnWindowFocus: false, retry: false, staleTime: 20_000 },
     mutations: { retry: false },
   },
 })

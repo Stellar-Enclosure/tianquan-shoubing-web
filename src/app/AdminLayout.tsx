@@ -59,11 +59,11 @@ export const AdminLayout = ({ children, embedded = false }: PropsWithChildren<{ 
     const { has } = useResourcePermission()
 
     const navigation: EnterpriseNavigationItem[] = useMemo(
-        () => filterNavigation(ALL_NAV_ITEMS, has),
-        [has],
+        () => auth.bootstrap ? filterNavigation(ALL_NAV_ITEMS, has) : [],
+        [auth.bootstrap, has],
     )
 
-    const currentPath = location.pathname
+    const currentPath = auth.bootstrap ? location.pathname : '/overview'
     const breadcrumbItems = useMemo((): ItemType[] => {
         const items: ItemType[] = [{title: <><HomeOutlined/> 首页</>}]
         const label = PATH_LABELS[currentPath]
