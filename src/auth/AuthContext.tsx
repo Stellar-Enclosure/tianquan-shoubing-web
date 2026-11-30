@@ -39,15 +39,18 @@ export const AuthProvider = ({children}: PropsWithChildren) => {
     setLoading(false)
     return generation.current
   }, [queryClient])
-  const refreshAuthorization = useCallback(async () => {
-    const serial = clearAuthorization()
+  const refreshAuthorization = useCallback(async (background = false) => {
+    if (background && pending.current) return
+    const serial = background ? generation.current : clearAuthorization()
     const controller = new AbortController()
     pending.current = controller
-    setLoading(true)
-    setError(undefined)
+    if (!background) {
+      setLoading(true)
+      setError(undefined)
+    }
     const capture = authClient.context.capture(controller.signal)
     try {
-      const identity = await authClient.identity()
+      const identity = await authClient.identity(capture.signal)
       capture.assertCurrent()
       if (serial !== generation.current || !identity) return
       const envelope = await httpClient.request<unknown>('/api/v1/authorization/effective-permissions', {signal: capture.signal})
@@ -65,14 +68,14 @@ export const AuthProvider = ({children}: PropsWithChildren) => {
       setAuthorization({identity, snapshot, binding: snapshotContext(snapshot, capture.epoch),
         user: {id: identity.subject, tenantId: identity.tenantId, identitySub: identity.subject}})
     } catch (failure) {
-      if (serial === generation.current) {
+      if (serial === generation.current && !background) {
         setAuthorization(undefined)
         setError(failure instanceof Error ? failure.message : '权限视图不可用')
       }
       throw failure
     } finally {
       if (pending.current === controller) pending.current = null
-      if (serial === generation.current) setLoading(false)
+      if (serial === generation.current && !background) setLoading(false)
     }
   }, [authClient, clearAuthorization])
   const login = useCallback(async (returnTo = '/overview') => {
@@ -122,9 +125,13 @@ export const AuthProvider = ({children}: PropsWithChildren) => {
   }, [refreshAuthorization, clearAuthorization, authClient, queryClient])
   useEffect(() => {
     if (!authorization) return
-    const deadline = setTimeout(clearAuthorization, Math.max(1, Math.min(Date.parse(authorization.snapshot.snapshotExpiresAt) - Date.now(), 2_147_483_647)))
-    return () => clearTimeout(deadline)
-  }, [authorization, clearAuthorization])
+    const remaining = Date.parse(authorization.snapshot.snapshotExpiresAt) - Date.now()
+    const deadline = setTimeout(clearAuthorization, Math.max(1, Math.min(remaining, 2_147_483_647)))
+    const renewal = authClient.isEmbedded() && remaining > 5_000
+      ? setTimeout(() => void refreshAuthorization(true).catch(() => undefined), Math.max(5_000, remaining - 20_000))
+      : undefined
+    return () => { clearTimeout(deadline); clearTimeout(renewal) }
+  }, [authorization, authClient, clearAuthorization, refreshAuthorization])
   const value = useMemo(() => ({loading, bootstrap: authorization, error, login, logout, refreshAuthorization}),
     [loading, authorization, error, login, logout, refreshAuthorization])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,5 +1,5 @@
 import {ArrowRightOutlined, LockOutlined, UserOutlined} from '@ant-design/icons'
-import {Alert, Button, Input} from 'antd'
+import {Alert, Button, Input, message} from 'antd'
 import {useEffect, useRef, useState, type SubmitEvent} from 'react'
 import {ClickSpark} from './reactbits/LoginEffects'
 import {StellarLoginShell} from './StellarLoginShell'
@@ -9,6 +9,7 @@ export interface TenantLoginContext {
   readonly csrfToken: string
   readonly tenantId: string
   readonly error: 'invalid_credentials' | null
+  readonly loggedOut?: boolean
 }
 
 export function readTenantLoginContext(raw: string, currentPath: string): TenantLoginContext | null {
@@ -17,7 +18,8 @@ export function readTenantLoginContext(raw: string, currentPath: string): Tenant
     if (typeof context?.tenantId !== 'string' || !/^[1-9][0-9]{0,18}$/.test(context.tenantId)
       || context.action !== '/tenants/' + context.tenantId + '/login' || context.action !== currentPath
       || typeof context.csrfToken !== 'string' || !context.csrfToken
-      || (context.error !== null && context.error !== 'invalid_credentials')) {
+      || (context.error !== null && context.error !== 'invalid_credentials')
+      || (context.loggedOut !== undefined && typeof context.loggedOut !== 'boolean')) {
       return null
     }
     return context
@@ -32,6 +34,7 @@ export function TenantLoginPage({context, onReady}: {
 }) {
   const submitting = useRef(false)
   const [pending, setPending] = useState(false)
+  const [notices, noticeHolder] = message.useMessage()
 
   useEffect(() => {
     onReady?.()
@@ -44,6 +47,10 @@ export function TenantLoginPage({context, onReady}: {
     window.addEventListener('pageshow', resetOnReturn)
     return () => window.removeEventListener('pageshow', resetOnReturn)
   }, [onReady])
+
+  useEffect(() => {
+    if (context.loggedOut) void notices.success({content: '已退出登录', key: 'portal-logged-out', duration: 3})
+  }, [context.loggedOut, notices])
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     if (submitting.current) {
@@ -58,6 +65,7 @@ export function TenantLoginPage({context, onReady}: {
     <StellarLoginShell tenantId={context.tenantId}>
       {(copy) => (
         <>
+          {noticeHolder}
           <h1>{copy.title}</h1>
           <p className="stellar-login-description">{copy.description}</p>
           {context.error && <Alert type="error" showIcon title={copy.invalidCredentials} />}

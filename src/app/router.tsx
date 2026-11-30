@@ -35,7 +35,7 @@ export const ConsoleGuard = ({ embedded }: { readonly embedded: boolean }) => {
   const auth = useAuth()
   const {pathname} = useLocation()
   if (auth.loading) return <Spin fullscreen description="校验统一登录态" />
-  if (!auth.bootstrap) return <Navigate to="/login" state={{from: pathname}} replace />
+  if (!auth.bootstrap) return embedded ? <CentralLoginPage /> : <Navigate to="/login" state={{from: pathname}} replace />
   return <AdminLayout embedded={embedded}><Outlet /></AdminLayout>
 }
 

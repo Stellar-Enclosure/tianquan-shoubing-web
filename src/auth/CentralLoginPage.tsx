@@ -1,5 +1,5 @@
 import {ArrowRightOutlined} from '@ant-design/icons'
-import {Alert, Button} from 'antd'
+import {Alert, Button, Result} from 'antd'
 import {useState} from 'react'
 import {useAuth} from './AuthContext'
 import {gatewayAuth} from './authTransport'
@@ -18,6 +18,14 @@ export const CentralLoginPage = ({returnTo = '/overview'}: {readonly returnTo?: 
     }
   }
   const standaloneUrl = gatewayAuth.standaloneUrl()
+  if (gatewayAuth.isEmbedded()) {
+    const denied = auth.error === 'AUTHORIZATION_REJECTED' || auth.error === '当前身份无权访问授柄管理资源'
+    const expired = !auth.error || auth.error === 'AUTHORIZATION_REQUIRED'
+    return <Result status={denied ? '403' : 'warning'}
+      title={denied ? '当前身份无权访问' : expired ? '当前登录已失效' : '暂时无法打开应用'}
+      subTitle={expired ? '请返回门户重新登录。' : undefined}
+      extra={!denied && !expired && <Button onClick={() => void auth.refreshAuthorization().catch(() => undefined)}>重试</Button>} />
+  }
 
   return (
     <StellarLoginShell>
