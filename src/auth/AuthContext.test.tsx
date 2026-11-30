@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.spyOn(httpClient, 'request').mockResolvedValue({success: true, data: authorizationFixture().snapshot})
   vi.spyOn(gatewayAuth, 'logout').mockImplementation(() => gatewayAuth.context.invalidate())
 })
-afterEach(() => {cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs()})
+afterEach(() => {cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.useRealTimers()})
 const renderProbe = () => render(<QueryClientProvider client={new QueryClient()}>
   <AuthProvider><Probe /></AuthProvider>
 </QueryClientProvider>)
@@ -48,5 +48,29 @@ describe('identity-bound permission hydration', () => {
     await screen.findByText('admin-sub')
     act(() => gatewayAuth.context.invalidate())
     expect(screen.getByText('logged-out')).toBeTruthy()
+  })
+  it('automatically replaces an expired embedded permission view while keeping the OAuth session', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(gatewayAuth, 'isEmbedded').mockReturnValue(true)
+    const snapshot = authorizationFixture().snapshot
+    const expiry = Date.now() + 30_000
+    vi.mocked(httpClient.request).mockResolvedValueOnce({success: true, data: {...snapshot,
+      snapshotExpiresAt: new Date(expiry).toISOString()}})
+    vi.mocked(httpClient.request).mockImplementation(async () => ({success: true, data: {...snapshot,
+      snapshotExpiresAt: new Date(Date.now() + 30_000).toISOString()}}))
+    let finishRenewal!: (value: ReturnType<typeof identityFixture>) => void
+    vi.mocked(gatewayAuth.identity).mockImplementation(() => new Promise(resolve => { finishRenewal = resolve }))
+      .mockResolvedValueOnce(identityFixture())
+      .mockImplementationOnce(() => new Promise(() => {}))
+    await act(async () => { renderProbe() })
+    expect(screen.getByText('admin-sub')).toBeInTheDocument()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
+    expect(gatewayAuth.identity).toHaveBeenCalledTimes(3)
+    expect(screen.getByText('loading')).toBeInTheDocument()
+    await act(async () => finishRenewal(identityFixture()))
+    expect(screen.getByText('admin-sub')).toBeInTheDocument()
+    expect(gatewayAuth.logout).not.toHaveBeenCalled()
+    expect(httpClient.request).toHaveBeenCalledTimes(2)
   })
 })
