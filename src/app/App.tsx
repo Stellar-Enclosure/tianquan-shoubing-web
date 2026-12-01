@@ -40,7 +40,7 @@ const basePath = configuredBase === '/' ? '/' : configuredBase.replace(/\/?$/, '
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { refetchOnWindowFocus: false, retry: false, staleTime: 20_000 },
+    queries: { refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false, staleTime: 20_000 },
     mutations: { retry: false },
   },
 })
@@ -86,11 +86,11 @@ function ShoubingWorkbenchBridge({
   ) => Promise<BridgeResult> | BridgeResult
   requestNavRef: { current: NavigationRequestFn | null }
 }) {
-  const { loading, bootstrap, error } = useAuth()
+  const { loading, bootstrap, error, permissionExpired } = useAuth()
   const permission = usePermission(bootstrap?.snapshot ?? null, bootstrap?.binding ?? null)
   const authorized = bootstrap?.snapshot.catalogScope.applicationCode === 'tianquan-shoubing'
 
-  const status: AppCatalogStatus = loading
+  const status: AppCatalogStatus = loading || permissionExpired
     ? 'authorizing'
     : authorized
       ? 'ready'

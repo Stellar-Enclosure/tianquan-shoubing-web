@@ -17,6 +17,8 @@ export const CentralLoginPage = ({returnTo = '/overview'}: {readonly returnTo?: 
       setPending(false)
     }
   }
+  if (auth.permissionExpired) return <Result status="warning" title="页面权限已过期"
+    extra={<Button type="primary" onClick={() => void auth.refreshAuthorization().catch(() => undefined)}>刷新权限</Button>} />
   const standaloneUrl = gatewayAuth.standaloneUrl()
   if (gatewayAuth.isEmbedded()) {
     const denied = auth.error === 'AUTHORIZATION_REJECTED' || auth.error === '当前身份无权访问授柄管理资源'

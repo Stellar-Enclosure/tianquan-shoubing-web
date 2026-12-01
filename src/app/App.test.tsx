@@ -13,6 +13,8 @@ import {App} from './App'
 const admin = vi.hoisted(() => ({
   request: vi.fn(),
   loading: false,
+  permissionExpired: false,
+  refreshAuthorization: vi.fn(),
   permissions: [
     'tianquan-shoubing:identity-user:read',
     'tianquan-shoubing:oauth-client:read',
@@ -33,13 +35,18 @@ vi.mock('../auth/AuthContext', () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => children,
   useAuth: () => ({
     loading: admin.loading,
-    bootstrap: admin.loading ? undefined : authorizationFixture(admin.permissions, {tenantId: '1001', subject: 'alice-sub'}),
+    permissionExpired: admin.permissionExpired,
+    error: admin.permissionExpired ? '页面权限已过期' : undefined,
+    refreshAuthorization: admin.refreshAuthorization,
+    bootstrap: admin.loading || admin.permissionExpired ? undefined : authorizationFixture(admin.permissions, {tenantId: '1001', subject: 'alice-sub'}),
   }),
   httpClient: { request: admin.request },
 }))
 
 beforeEach(() => {
   admin.loading = false
+  admin.permissionExpired = false
+  admin.refreshAuthorization.mockReset().mockResolvedValue(undefined)
   admin.permissions = [
     'tianquan-shoubing:identity-user:read', 'tianquan-shoubing:oauth-client:read', 'tianquan-shoubing:oauth-client:create',
     'tianquan-shoubing:oauth-client:update', 'tianquan-shoubing:tenant:read', 'tianquan-shoubing:tenant:manage',
@@ -284,6 +291,23 @@ describe('Tianquan-Shoubing Admin application providers', () => {
     fireEvent.click(screen.getByText('OAuth 与资源'))
     expect(screen.getByText('OAuth 客户端').closest('.ant-menu-item')).toHaveClass('ant-menu-item-selected')
     expect(await screen.findByText(/Client 或 Grant 不存在/)).toBeInTheDocument()
+  })
+
+  it('reports expired permissions to the portal as recoverable and lets the user refresh', async () => {
+    admin.permissionExpired = true
+    const reportCatalog = vi.fn<WorkbenchHost['reportCatalog']>().mockReturnValue({ok: true})
+    const host: WorkbenchHost = {attach: () => ({ok: true}), reportCatalog, requestNavigation: () => ({ok: true})}
+    ;(window as { $wujie?: unknown }).$wujie = {props: {embedded: true, workbenchHost: host}}
+    try {
+      render(<App embedded />)
+      const refresh = await screen.findByRole('button', {name: '刷新权限'})
+      await waitFor(() => expect(reportCatalog).toHaveBeenLastCalledWith(expect.objectContaining({status: 'authorizing', pages: []})))
+      expect(admin.refreshAuthorization).not.toHaveBeenCalled()
+      fireEvent.click(refresh)
+      expect(admin.refreshAuthorization).toHaveBeenCalledOnce()
+    } finally {
+      delete (window as { $wujie?: unknown }).$wujie
+    }
   })
 
   it('switches App into workbench-1 mode with WorkbenchHost, omits sidebar and breadcrumb, and enforces present permissions', async () => {
