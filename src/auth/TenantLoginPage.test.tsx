@@ -12,13 +12,15 @@ const context: TenantLoginContext = {
 afterEach(cleanup)
 
 describe('tenant issuer login', () => {
-  it('keeps credentials and the interaction CSRF in a native same-origin POST', () => {
-    render(<TenantLoginPage context={context} />)
+  it.each([context.action, '/login'])('keeps credentials and interaction CSRF in a native POST to %s', action => {
+    const loginContext = readTenantLoginContext(JSON.stringify({...context, action}), action)
+    expect(loginContext).not.toBeNull()
+    render(<TenantLoginPage context={loginContext!} />)
 
     const username = screen.getByLabelText('账号')
     const password = screen.getByLabelText('密码')
     const form = username.closest('form')!
-    expect(form).toHaveAttribute('action', context.action)
+    expect(form).toHaveAttribute('action', action)
     expect(form.method).toBe('post')
     expect(form.enctype).toBe('application/x-www-form-urlencoded')
     expect(username).toBeRequired()
@@ -62,5 +64,19 @@ describe('tenant issuer login', () => {
     expect(readTenantLoginContext(JSON.stringify({...context, action: '//example.test/login'}), context.action)).toBeNull()
     expect(readTenantLoginContext(JSON.stringify(context), '/tenants/2/login')).toBeNull()
     expect(readTenantLoginContext(JSON.stringify({...context, error: 'unrecognized'}), context.action)).toBeNull()
+  })
+
+  it.each(['/sign-in', '/login/', '/log%69n', '/tenants/2/login', 'https://other.example/login'])(
+    'rejects an unapproved path even when the page and form action match: %s', action => {
+      expect(readTenantLoginContext(JSON.stringify({...context, action}), action)).toBeNull()
+    },
+  )
+
+  it('rejects a form action for a different realm path and a missing interaction CSRF token', () => {
+    expect(readTenantLoginContext(JSON.stringify({...context, action: '/login'}), context.action)).toBeNull()
+    expect(readTenantLoginContext(JSON.stringify(context), '/login')).toBeNull()
+    expect(readTenantLoginContext(JSON.stringify({...context, action: '/login', csrfToken: undefined}), '/login')).toBeNull()
+    expect(readTenantLoginContext(JSON.stringify({...context, csrfToken: ''}), context.action)).toBeNull()
+    expect(readTenantLoginContext(JSON.stringify({...context, action: '/login', tenantId: 'another-realm'}), '/login')).toBeNull()
   })
 })

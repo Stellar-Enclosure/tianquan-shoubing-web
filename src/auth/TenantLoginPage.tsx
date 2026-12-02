@@ -16,7 +16,8 @@ export function readTenantLoginContext(raw: string, currentPath: string): Tenant
   try {
     const context = JSON.parse(raw)
     if (typeof context?.tenantId !== 'string' || !/^[1-9][0-9]{0,18}$/.test(context.tenantId)
-      || context.action !== '/tenants/' + context.tenantId + '/login' || context.action !== currentPath
+      || context.action !== currentPath
+      || (context.action !== '/login' && context.action !== '/tenants/' + context.tenantId + '/login')
       || typeof context.csrfToken !== 'string' || !context.csrfToken
       || (context.error !== null && context.error !== 'invalid_credentials')
       || (context.loggedOut !== undefined && typeof context.loggedOut !== 'boolean')) {
