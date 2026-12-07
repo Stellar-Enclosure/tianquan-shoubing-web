@@ -1,22 +1,17 @@
 import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
 import {build, loadEnv} from 'vite'
 import {resolve as resolvePath} from 'node:path'
 import react from '@vitejs/plugin-react'
 import {defineConfig} from 'vitest/config'
 import {egonFaviconPlugin} from '@stellar-enclosure/stellar-enclosure-web-shared/vite-plugin'
 
-export default defineConfig(async ({mode, command}) => {
-  const permissionPlugins: import('vite').PluginOption[] = []
+export default defineConfig(({mode, command}) => {
+  const buildPlugins: import('vite').PluginOption[] = []
   if (command === 'build') {
-    if (!process.env.PAC_SDK_DIR) throw new Error('PAC_SDK_DIR_REQUIRED')
-    const plugin = await import(pathToFileURL(resolve(process.env.PAC_SDK_DIR, 'scripts/permissions/consumer-vite-plugin.mjs')).href)
-    permissionPlugins.push(plugin.permissionBuildPlugin())
-    permissionPlugins.push({
+    buildPlugins.push({
       name: 'stellar-login-assets',
       async writeBundle({dir}) {
         if (!dir) throw new Error('LOGIN_ASSET_OUTPUT_DIRECTORY_REQUIRED')
-        // Finish the standalone issuer build before the SDK hashes the deployable dist tree.
         await build({
           configFile: resolve(import.meta.dirname, 'vite.login.config.ts'),
           build: {outDir: resolve(dir, 'auth-assets')},
@@ -34,7 +29,7 @@ export default defineConfig(async ({mode, command}) => {
 
   return {
     base: basePath,
-    plugins: [react(), egonFaviconPlugin(), ...permissionPlugins],
+    plugins: [react(), egonFaviconPlugin(), ...buildPlugins],
     resolve: {
       alias: {
         '@ant-design/icons': resolvePath(import.meta.dirname, 'node_modules/@ant-design/icons'),

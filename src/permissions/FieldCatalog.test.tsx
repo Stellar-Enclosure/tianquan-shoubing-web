@@ -24,12 +24,14 @@ describe('complete-replacement field experience', () => {
     const readonly = {...catalog, fields: {...catalog.fields, [key]: {...catalog.fields[key], inputBinding: false}}}
     expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper(readonly)}).result.current).toBe(false)
   })
-  it('keeps the form readonly on missing metadata, changed catalog or missing write permission', () => {
+  it('defaults to writable on missing metadata or differing catalogVersion, and denies on missing write permission or unauthenticated actor', () => {
     state.bootstrap = authorizationFixture(['iam:user:write'])
-    expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper(null)}).result.current).toBe(false)
+    expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper(null)}).result.current).toBe(true)
     const catalog = writableCatalog()
-    expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper({...catalog, catalogVersion: '99'})}).result.current).toBe(false)
+    expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper({...catalog, catalogVersion: '99'})}).result.current).toBe(true)
     state.bootstrap = authorizationFixture(['iam:user:read'])
     expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper(catalog)}).result.current).toBe(false)
+    state.bootstrap = undefined
+    expect(renderHook(() => useWritableFields('CreateIdentityUserDTO'), {wrapper: wrapper(null)}).result.current).toBe(false)
   })
 })
